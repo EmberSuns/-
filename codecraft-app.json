@@ -1,0 +1,170 @@
+{
+  "manifest_version": 1,
+  "identity": {
+    "app_id": "14496",
+    "remote_type": "Global",
+    "org_id": "60070116046784",
+    "account": "deriveember@foxmail.com",
+    "created_at": "2026-12-25T09:12:54Z"
+  },
+  "info": {
+    "app_name": "情绪植物 · 离线昼夜像素赛博宠物",
+    "excerpt": "把 Wio Terminal 变成一株会听懂情绪、模仿你语气的离线像素植物：夸奖浇水促进五阶段成长，内置昼夜光敏像素世界、11 种体感互动与番茄钟伴读，无需联网，单板即玩。",
+    "scene": "1",
+    "license": "MIT",
+    "author": "deriveember@foxmail.com",
+    "allow_clone": 1,
+    "allow_commerce": 0,
+    "activity_id": 2
+  },
+  "images": [
+    {
+      "path": "assets/art/mockup_day.png",
+      "sha256": "674e4fa07d39714958781d05100592c6464b6ba50bb1b1eb718ecd20ddfd2ba1",
+      "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798189931880_ljex0S_mockup_day.png",
+      "role": "cover"
+    },
+    {
+      "path": "assets/art/mockup_night.png",
+      "sha256": "af181b2266e5ea867ea40de37e05d0ae1f37f0a808ed67dff3a2a25aa778e3eb",
+      "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798189936002_uOllxv_mockup_night.png",
+      "role": "gallery"
+    },
+    {
+      "path": "assets/art/mockup_pomo.png",
+      "sha256": "221f193084e21cd0fc3927fb1aee2dabef7237c4ca17efdf1d8ff72519353f10",
+      "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798189939871_2kveJK_mockup_pomo.png",
+      "role": "gallery"
+    },
+    {
+      "path": "assets/art/mockup_listening.png",
+      "sha256": "045550b5d393542854e0a6542a432bf56ccaba560439cdcaf24e0a32e40b5c2e",
+      "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798189943361_uPm3po_mockup_listening.png",
+      "role": "gallery"
+    }
+  ],
+  "deployment": {
+    "blocks": [
+      {
+        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_Demo.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
+        "id": "intro_video",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "本应用完全离线运行在单块 Wio Terminal 上，仅依靠板载屏幕、麦克风、蜂鸣器、光敏传感器与三轴加速度计，无需 Wi-Fi、云端账号或任何外部接线。日常夸奖会为植物浇水并推动其从种子成长到开花，所有成长进度、声音校准基线和个人声纹模板都会自动保存在内部 Flash 中，断电不丢失。",
+        "id": "intro_1",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "固件内置 16 个离线中文情感词识别、声学韵律语调分析与植物语五声音阶学舌回话，同时支持自教最多 16 条个人声纹模板。首次开机请按屏幕提示完成两句话声音校准，以获得更准确的语气判定体验。",
+        "id": "intro_2",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "连接并烧录固件",
+        "expanded": true,
+        "id": "step_1",
+        "indent": 0,
+        "title": "连接并烧录固件",
+        "type": "step"
+      },
+      {
+        "content": "使用支持 Web Serial 的浏览器（如 Chrome 或 Edge），通过 USB-C 数据线连接 Wio Terminal 并打开电源开关。点击下方烧录工具，将应用区固件烧录至地址 <code>0x4000</code>；若串口未被识别，请快速拨动两次电源复位开关进入 Bootloader 模式后重试。",
+        "id": "para_1",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "config": {
+          "device_id": "102991299",
+          "device_type": "",
+          "firmware_name": "EmotionPlant-wio.bin",
+          "firmware_size": "375568",
+          "firmware_url": "https://sensecraft-statics.seeed.cc/refer/firmware/60070116046784/1798189946220_iawLS0_EmotionPlant-wio.bin",
+          "flash_address": "0x4000",
+          "flash_mode": "bin",
+          "full_flash": false,
+          "muse_gadget": false
+        },
+        "id": "ff_1",
+        "type": "flash-firmware"
+      },
+      {
+        "content": "完成新手图文引导与声音校准",
+        "expanded": true,
+        "id": "step_2",
+        "indent": 0,
+        "title": "完成新手图文引导与声音校准",
+        "type": "step"
+      },
+      {
+        "content": "烧录完成后设备会自动重启并进入 4 页像素风新手引导。使用五向摇杆或 A 键翻页，在第 4 页按提示正常语调朗读两句短话即可完成个人声音校准并自动存档；后续也可随时在功能菜单的「声音校准」入口重新校准。",
+        "id": "para_2",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "语音喂养、学舌回话与体感互动",
+        "expanded": true,
+        "id": "step_3",
+        "indent": 0,
+        "title": "语音喂养、学舌回话与体感互动",
+        "type": "step"
+      },
+      {
+        "content": "进入喂养主界面后，按下顶部 A 键或五向摇杆中键，在 2.4 秒内对植物说一句夸奖或日常短语。植物会结合词汇与语调更新水分、心情与 5 阶段成长（种子、发芽、幼苗、花苞、开花），并以五声音阶模仿你的语调起伏、语速和疑问尾音同步张嘴回话。轻敲、双击、三连击、轻摇、画圈或翻转机身会触发 11 种体感动画；环境变暗后会自动以有序抖动动画切换至黑白像素夜间模式。",
+        "id": "para_3",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "使用功能菜单、番茄钟与教它认词",
+        "expanded": true,
+        "id": "step_4",
+        "indent": 0,
+        "title": "使用功能菜单、番茄钟与教它认词",
+        "type": "step"
+      },
+      {
+        "content": "在主界面按下 C 键可打开 9 项功能菜单：支持 4 档番茄钟伴读（专注期间晃动机身会触发分心提醒并暂停 10 秒）、在「教它认词」中录制个人声纹模板、一键开关「学舌」与「声音」、进入「摆件模式」享受低打扰生态缸，或在「家谱」中移栽归档已开花植株并开启新一代养成。",
+        "id": "para_4",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "开源协议与原创贡献说明",
+        "expanded": true,
+        "id": "step_5",
+        "indent": 0,
+        "title": "开源协议与原创贡献说明",
+        "type": "step"
+      },
+      {
+        "content": "本项目采用 MIT 开源协议，面向 Wio Terminal（SAMD51）从零完成软硬件一体化交互设计：包含自研离线中文关键词识别与声学韵律分析、五声音阶植物语学舌与实时口型同步、85 色白昼与 1-bit 黑白夜晚双模式像素美术及 Bayer 4×4 溶解动画、11 种三轴体感弹簧物理反馈、4 档番茄钟伴读，以及内部 Flash 掉电持久化存档，均已在实体 Wio Terminal 上编译烧录并完成串口实测。",
+        "id": "para_5",
+        "indent": 0,
+        "type": "paragraph"
+      }
+    ]
+  },
+  "bom": {
+    "materials": [
+      {
+        "id": "102991299",
+        "quantity": "1",
+        "name": "Wio Terminal (D51R)",
+        "note": "主控与交互终端（内置 320×240 屏、麦克风、蜂鸣器、光敏与三轴加速度计，单板即可运行，无需外接传感器或接线）",
+        "buy_url": "https://www.seeedstudio.com/Wio-Terminal-p-4509.html?___store=retailer"
+      }
+    ]
+  },
+  "sync": {
+    "local_revision": 2,
+    "last_pushed_revision": 2,
+    "last_pushed_at": "2026-12-25T09:25:08Z",
+    "last_pushed_hash": "sha256:67c35977191d1feaa294682dabfa6885fd1f09ae971c3a374043da7699a7828e"
+  }
+}

@@ -1,0 +1,15 @@
+# Python / local caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Build outputs & temporary assets
+build/
+.staging/
+dist/_demo_*
+logs/
+
+# Agent / CLI transient & local review files (keep local-only metadata out of public repo)
+.agents/
+.sensecraft/
