@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-make_demo_video.py —— 「情绪植物 · Wio Terminal」高审美产品演示视频生成器
+make_demo_video.py —— 「情绪植物 · Wio Terminal」全功能高审美产品演示视频生成器
 =====================================================================
-产出：dist/EmotionPlant_Demo.mp4（1280×720 @ 30fps, H.264 + AAC 44.1kHz 立体声, ~28s）
+产出：dist/EmotionPlant_Demo.mp4（1280×720 @ 30fps, H.264 + AAC 44.1kHz 立体声, 52.0s）
 
-设计理念：
-  · Analogue Pocket × 治愈系像素微缩生态缸：
-    温润米白/浅鼠尾草摄影棚背景（夜间丝滑暗场过渡至午夜靛蓝），
-    2× 超采样抗锯齿工业设计风 Wio Terminal 白色机身 + 实体顶部 A/B/C 按键按压动效 + 蓝色五向摇杆；
-  · 屏幕内 100% 真实调用 firmware 同源美术（tools/art_world.py + generated/zh_font.h），
-    整数 2× 邻近放大（320×240 → 640×480）保留锋利像素边缘；
-  · 真实还原五大亮点：五阶段成长延时、按 A 语音聆听 + 10 音节上扬疑问植物语学舌（逐帧口型同步）、
-    光敏 Bayer 4×4 有序抖动昼夜溶解 + 弯月黑白贴纸夜景、机身真实物理倾斜摆动 + 番茄钟伴读、收尾信息卡；
-  · 原创合成 44.1kHz 立体声温暖五声音阶木琴/八音盒配乐 + 帧级精准同步音效（采用实机日志同款 10 音学舌频率）。
+八幕全功能覆盖（100% 源自固件真实实现）：
+  01 · 开箱新手图文引导与两句声音校准（APPID_GUIDE + APPID_CALIB）
+  02 · 五阶段成长与情绪喂养（种子→发芽→幼苗→花苞→开花 + 恶语萎蔫落泪 + 夸奖救回）
+  03 · 离线 KWS、声学韵律与植物语学舌（实机同款 10 音节上扬疑问五声音阶 + 逐帧张嘴同步）
+  04 · 光敏昼夜双模式与 Bayer 4×4 抖动溶解（85 色阳光草坡 ↔ 1-bit 黑白弯月星夜打盹）
+  05 · 11 种三轴体感物理交互（倾斜不倒翁摇曳 · 强晃撞框星星 · 倒立翻转 · 轻敲笑眯眼弹跳）
+  06 · 9 项复古功能菜单与番茄钟伴读（4 档专注循环 · 手绘 7×7 像素番茄 · 晃动防分心提醒）
+  07 · 教它认词（16 词个人声纹）· 纯净生态缸摆件模式 · 多代家谱移栽传承
+  08 · 单板离线 · MIT 开源（GitHub: EmberSuns/-）· CodeCraft Hub 一键网页烧录
 
 用法：python3 tools/make_demo_video.py
 """
@@ -40,20 +40,18 @@ PREVIEW_DIR = DIST / "_demo_keyframes"
 
 VID_W, VID_H = 1280, 720
 FPS = 30
-DURATION = 28.0
+DURATION = 52.0
 TOTAL_FRAMES = int(DURATION * FPS)
 SR = 44100
 
-# 实机日志 115_mimic_verify.log 同款 10 音节上扬疑问学舌旋律（Hz）
+# 实机日志 115_mimic_verify.log 同款 10 音节上扬疑问学舌旋律（Hz），位于 Act 3
 MIMIC_FREQS = [622, 740, 830, 830, 988, 988, 1108, 1108, 1244, 1480]
-MIMIC_START_T = 7.75
-MIMIC_NOTE_DUR = 0.068          # 单音节持续秒数（放慢一点让画面口型更有节奏感）
-MIMIC_GAP_DUR = 0.036           # 音节间闭嘴停顿
-MIMIC_LAST_SCALE = 1.55         # 尾音自然拉长
+MIMIC_START_T = 15.85
+MIMIC_NOTE_DUR = 0.068
+MIMIC_GAP_DUR = 0.036
+MIMIC_LAST_SCALE = 1.55
 
-# ---------------------------------------------------------------------
-# 缓动与数学工具
-# ---------------------------------------------------------------------
+
 def clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return lo if v < lo else (hi if v > hi else v)
 
@@ -88,27 +86,18 @@ def load_font(path: str, size: int, index: int = 0) -> ImageFont.FreeTypeFont:
         return ImageFont.load_default()
 
 
-FONT_ZH_BOLD = "/System/Library/Fonts/Hiragino Sans GB.ttc"
-FONT_ZH_REG = "/System/Library/Fonts/Hiragino Sans GB.ttc"
+FONT_ZH = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 FONT_MONO = "/System/Library/Fonts/SFNSMono.ttf"
 
-# 预载字体缓存
 F_TAG = load_font(FONT_MONO, 15)
-F_TAG_ZH = load_font(FONT_ZH_BOLD, 15, index=2)
-F_TITLE = load_font(FONT_ZH_BOLD, 40, index=2)
-F_TITLE_LG = load_font(FONT_ZH_BOLD, 44, index=2)
-F_SUB = load_font(FONT_ZH_REG, 19, index=0)
-F_BODY = load_font(FONT_ZH_REG, 17, index=0)
-F_MONO_SM = load_font(FONT_MONO, 14)
+F_TITLE = load_font(FONT_ZH, 38, index=2)
+F_SUB = load_font(FONT_ZH, 18, index=0)
+F_BODY = load_font(FONT_ZH, 17, index=0)
 F_MONO_XS = load_font(FONT_MONO, 12)
-F_PILL = load_font(FONT_ZH_BOLD, 14, index=2)
+F_PILL = load_font(FONT_ZH, 14, index=2)
 
 
-# ---------------------------------------------------------------------
-# 学舌音节时间表（供音频合成与画面口型严格共享同一真相源）
-# ---------------------------------------------------------------------
 def mimic_note_schedule() -> list[tuple[float, float, float]]:
-    """返回 [(start_s, end_s, freq_hz), ...]"""
     out = []
     t = MIMIC_START_T
     for i, hz in enumerate(MIMIC_FREQS):
@@ -122,7 +111,6 @@ MIMIC_SCHEDULE = mimic_note_schedule()
 
 
 def is_mimic_mouth_open(t: float) -> tuple[bool, int]:
-    """返回 (此刻蜂鸣器是否发声张嘴, 当前音节序号或 -1)"""
     for i, (s, e, _) in enumerate(MIMIC_SCHEDULE):
         if s <= t <= e:
             return True, i
@@ -130,10 +118,9 @@ def is_mimic_mouth_open(t: float) -> tuple[bool, int]:
 
 
 # ---------------------------------------------------------------------
-# 屏幕 1× 原生中文 / ASCII 像素绘制（直接用固件生成的 zh_font.h / font5x7.h）
+# 320×240 屏幕原生像素字体绘制（直读固件 zh_font.h / font5x7.h）
 # ---------------------------------------------------------------------
 def draw_pixel_text(img_rgb: np.ndarray, x: int, y: int, text: str, color: tuple[int, int, int], scale: int = 1):
-    """在 320×240 屏幕上用固件同源 16×16 中文字库 + 5×7 ASCII 字库绘制锐利文字"""
     H_s, W_s = img_rgb.shape[:2]
     cx = x
     for cp, nbytes in AP.utf8_iter(text):
@@ -173,14 +160,13 @@ def measure_pixel_text_w(text: str, scale: int = 1) -> int:
 
 
 # ---------------------------------------------------------------------
-# 真实固件 320×240 像素屏帧合成（同步最新打磨版 UI）
+# 固件同源美术资源 + 面板绘制原语
 # ---------------------------------------------------------------------
 BG_DAY = A.make_bg_day()
 BG_NIGHT = A.make_bg_night()
 ASSETS = AP.build_assets()
 STAGE_NAMES = ["种子", "发芽", "幼苗", "花苞", "开花"]
 
-# 手绘 7×7 像素小番茄（与最新 apps.cpp drawTomato() 完全一致）
 TOMATO_7X7 = [
     "..GGG..",
     ".GRRRG.",
@@ -224,16 +210,19 @@ def render_firmware_screen(
     plant_dy: int = 0,
     shear: int = 0,
     body_deg: float = 0.0,
+    rot180: bool = False,
     mouth_open: bool = False,
     listen_level: int = -1,
-    pomo_sec: int = -1,
-    pomo_done: int = 2,
+    panel: str = "none",         # none | guide | calib | menu | pomo | teach | lineage
+    panel_param: dict | None = None,
+    eco_mode: bool = False,
     particles: list[tuple[str, float, float]] | None = None,
 ) -> np.ndarray:
-    """输出 320×240 uint8 RGB 屏幕帧（与最新打磨版固件逐像素一致）"""
+    """渲染 320×240 uint8 RGB 屏幕帧（涵盖全部固件子界面与状态）"""
     scr = AP.Screen(BG_DAY, BG_NIGHT)
+    pp = panel_param or {}
 
-    # 1) 动态氛围：飘云 / 蝴蝶 / 闪烁星星 / 萤火虫
+    # 1) 动态氛围
     c0x = int((t * 4.5 + 14) % 190) - 30
     c1x = int((t * 2.8 + 92) % 180) - 20
     scr.asset("CLOUD0", c0x, 22)
@@ -241,240 +230,212 @@ def render_firmware_screen(
     bx = int(26 + 18 * math.sin(t * 0.9))
     by = int(52 + 5 * math.sin(t * 2.7))
     scr.asset(f"BFLY{int(t * 6) % 2}", bx, by)
-    # 夜间星星/萤火虫（同时写入夜晚层）
     for i, (sx, sy) in enumerate([(18, 28), (44, 21), (105, 25), (140, 36)]):
         scr.asset(f"STAR{(int(t * 3) + i) % 2}", sx, sy)
     fx = int(124 + 10 * math.cos(t * 1.1))
     fy = int(66 + 4 * math.sin(t * 1.8))
     scr.asset(f"FIREFLY{int(t * 4) % 2}", fx, fy)
 
-    # 2) 植物位置（番茄钟打开时植物优雅右移让位）
-    base_x = (96 if pomo_sec >= 0 else 56) + plant_dx
-    base_y = 40 + plant_dy
+    # 2) 植物位置（有左侧子面板时植物优雅右移让位）
+    has_left_panel = panel in ("guide", "calib", "menu", "pomo", "teach", "lineage")
+    base_x = (98 if has_left_panel else 56) + plant_dx
+    base_y = (46 if eco_mode else 40) + plant_dy
 
-    # 地面椭圆投影
-    scr.dither_rect(base_x + 12, 87, 24, 3, A.PAL["SHADOW"], 6)
-    scr.dither_rect(base_x + 15, 86, 18, 1, A.PAL["SHADOW"], 4)
+    if not rot180:
+        scr.dither_rect(base_x + 12, base_y + 47, 24, 3, A.PAL["SHADOW"], 6)
+        scr.dither_rect(base_x + 15, base_y + 46, 18, 1, A.PAL["SHADOW"], 4)
 
-    # 3) 植物精灵（支持剪切摇曳与真实倾角旋转）
-    if abs(body_deg) > 0.4:
+    # 3) 植物精灵（支持剪切摇曳、真实倾角旋转与 180° 倒立）
+    if rot180:
+        scr.sprite_motion(stage, frame_idx, base_x, base_y - 2, shear=shear, rot180=True)
+    elif abs(body_deg) > 0.4:
         scr.sprite_rot(stage, frame_idx, base_x, base_y, body_deg, shear=shear)
     else:
         scr.sprite_motion(stage, frame_idx, base_x, base_y, shear=shear)
 
-    # 4) 实时张嘴学舌动画（直接在花盆小脸上叠画可爱像素张嘴，同步音频音节！）
-    if mouth_open:
+    # 4) 实时张嘴学舌动画（花盆小脸正中）
+    if mouth_open and not rot180:
         mx = base_x + 22
         my = base_y + 38
         scr.rect(mx, my, 4, 3, A.PAL["OUTLINE"])
         scr.rect(mx + 1, my + 1, 2, 1, A.PAL["MOUTH"])
 
-    # 5) 粒子（爱心 / 音符 / 星星 / Zzz）
+    # 5) 粒子层
     if particles:
         for pname, px, py in particles:
             if pname in ASSETS:
                 scr.asset(pname, int(px), int(py))
 
-    # 6) 顶部 HUD（与最新打磨版一致：去 OFFLINE、紧凑情绪标、日/月角标）
-    scr.pill(3, 2, 54, 20, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
-    scr.asset(f"STAGE{stage}", 5, 4)
-    for p in range(5):
-        c = A.PAL["GAUGE_WATER"] if p < growth_pip else A.PAL["GAUGE_SLOT"]
-        scr.rect(22 + p * 6, 17, 5, 2, c)
-
-    scr.pill(60, 2, 97, 20, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
-    scr.asset("HUD_DROP", 63, 4)
-    scr.asset("HUD_HEART", 63, 13)
-    w_segs = int(round(water / 10.0))
-    m_segs = int(round(mood / 10.0))
-    for s in range(10):
-        scr.rect(72 + s * 8, 5, 7, 5, A.PAL["GAUGE_WATER"] if s < w_segs else A.PAL["GAUGE_SLOT"])
-        scr.rect(72 + s * 8, 13, 7, 5, A.PAL["GAUGE_MOOD"] if s < m_segs else A.PAL["GAUGE_SLOT"])
-
-    # 精简情绪标签（去掉 "MOOD " 前缀）
-    scr.pill(3, 24, 38, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
-    # 紧凑日/月图标角标（去掉旧版 OFFLINE）
-    scr.pill(142, 24, 15, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
     is_night_ui = (mode == "night") or (dissolve is not None and dissolve > 0.5)
-    scr.asset("HUD_MOON" if is_night_ui else "HUD_SUN", 146, 26)
 
-    # 7) 聆听实时音量条（24 格绿色跳动）
-    if listen_level >= 0:
-        scr.pill(42, 24, 76, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
+    # 6) 顶部 HUD（摆件模式下隐藏全部 HUD，还原纯净生态缸）
+    if not eco_mode:
+        scr.pill(3, 2, 54, 20, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        scr.asset(f"STAGE{stage}", 5, 4)
+        for p in range(5):
+            c = A.PAL["GAUGE_WATER"] if p < growth_pip else A.PAL["GAUGE_SLOT"]
+            scr.rect(22 + p * 6, 17, 5, 2, c)
+
+        scr.pill(60, 2, 97, 20, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        scr.asset("HUD_DROP", 63, 4)
+        scr.asset("HUD_HEART", 63, 13)
+        w_segs = int(round(water / 10.0))
+        m_segs = int(round(mood / 10.0))
+        for s in range(10):
+            scr.rect(72 + s * 8, 5, 7, 5, A.PAL["GAUGE_WATER"] if s < w_segs else A.PAL["GAUGE_SLOT"])
+            scr.rect(72 + s * 8, 13, 7, 5, A.PAL["GAUGE_MOOD"] if s < m_segs else A.PAL["GAUGE_SLOT"])
+
+        scr.pill(3, 24, 38, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
+        scr.pill(142, 24, 15, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
+        scr.asset("HUD_MOON" if is_night_ui else "HUD_SUN", 146, 26)
+
+        if listen_level >= 0:
+            scr.pill(42, 24, 76, 11, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"])
+            for g in range(12):
+                on = g < (listen_level // 2)
+                scr.rect(45 + g * 6, 27, 5, 5, A.PAL["METER_GREEN"] if on else A.PAL["GAUGE_SLOT"])
+
+    # 7) 左侧功能子面板（像素圆角弹窗）
+    if panel == "guide":
+        scr.pill(3, 37, 92, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        # 页码小圆点 1..4
+        cur_p = pp.get("page", 0)
+        for pi in range(4):
+            c = A.PAL["GAUGE_WATER"] if pi == cur_p else A.PAL["GAUGE_SLOT"]
+            scr.rect(33 + pi * 8, 86, 5, 3, c)
+        # 示意图徽章
+        scr.asset("HUD_DROP", 10, 54)
+        scr.asset("HUD_HEART", 24, 54)
+        scr.asset("FX_NOTE", 38, 54)
+    elif panel == "calib":
+        scr.pill(3, 37, 92, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        # 校准进度 2 格 + 实时音量条
+        done_n = pp.get("done", 1)
+        for ci in range(2):
+            scr.rect(10 + ci * 38, 55, 34, 5, A.PAL["GAUGE_WATER"] if ci < done_n else A.PAL["GAUGE_SLOT"])
+        lv = pp.get("level", 14)
         for g in range(12):
-            on = g < (listen_level // 2)
-            scr.rect(45 + g * 6, 27, 5, 5, A.PAL["METER_GREEN"] if on else A.PAL["GAUGE_SLOT"])
-
-    # 8) 番茄钟伴读面板（最新精修：内嵌时钟框 + 12 格高亮条 + 手绘 7×7 像素番茄）
-    if pomo_sec >= 0:
-        scr.pill(3, 37, 86, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
-        # 内嵌数字时钟槽
-        scr.rect(7, 49, 78, 17, A.PAL["OUTLINE"])
-        scr.rect(8, 50, 76, 15, A.PAL["HUD_BG_HI"])
-        # 12 格进度条
-        prog = clamp(1.0 - (pomo_sec / (25 * 60.0)))
+            on = g < (lv // 2)
+            scr.rect(10 + g * 6, 68, 5, 6, A.PAL["METER_GREEN"] if on else A.PAL["GAUGE_SLOT"])
+    elif panel == "menu":
+        scr.pill(3, 36, 92, 58, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        sel = pp.get("sel", 1)
+        scr.rect(6, 48 + sel * 11, 86, 10, A.PAL["HUD_BG_HI"])
+        scr.rect(7, 50 + sel * 11, 2, 6, A.PAL["GAUGE_WATER"])
+    elif panel == "pomo":
+        scr.pill(3, 37, 90, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        scr.rect(7, 49, 82, 17, A.PAL["OUTLINE"])
+        scr.rect(8, 50, 80, 15, A.PAL["HUD_BG_HI"])
+        psec = pp.get("sec", 1500)
+        prog = clamp(1.0 - (psec / (25 * 60.0)))
         filled_segs = max(1, int(round(prog * 12)) + 3)
         for s in range(12):
             c = A.PAL["GAUGE_WATER"] if s < filled_segs else A.PAL["GAUGE_SLOT"]
             scr.rect(8 + s * 6, 69, 5, 4, c)
             if s < filled_segs:
                 scr.rect(8 + s * 6, 69, 5, 1, A.PAL["GAUGE_WATER_HI"])
-        # 4 颗手绘 7×7 番茄徽章
+        pdone = pp.get("done", 2)
         for ti in range(4):
-            draw_tomato_logical(scr, 9 + ti * 11, 77, ti < pomo_done)
+            draw_tomato_logical(scr, 9 + ti * 11, 77, ti < pdone)
+    elif panel == "teach":
+        scr.pill(3, 37, 92, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        scr.rect(8, 52, 82, 14, A.PAL["HUD_BG_HI"])
+        lv = pp.get("level", 12)
+        for g in range(12):
+            on = g < (lv // 2)
+            scr.rect(10 + g * 6, 72, 5, 5, A.PAL["METER_GREEN"] if on else A.PAL["GAUGE_SLOT"])
+    elif panel == "lineage":
+        scr.pill(3, 37, 92, 56, A.PAL["HUD_BG"], A.PAL["HUD_BORDER"], A.PAL["HUD_BG_HI"])
+        # 家谱花朵徽章
+        scr.asset("STAGE4", 10, 52)
+        scr.asset("STAGE4", 30, 52)
+        scr.asset("FX_HEART", 52, 55)
 
-    # 9) 底部对话气泡（带植物跟踪小尾巴 + 内阴影）
-    scr.pill(4, 96, 152, 22, A.PAL["BUBBLE_BG"], A.PAL["BUBBLE_BORDER"])
-    scr.rect(6, 97, 148, 1, A.PAL["CLOUD_SH"])
-    tail_x = max(18, min(136, base_x + 22))
-    scr.rect(tail_x - 2, 94, 5, 3, A.PAL["BUBBLE_BORDER"])
-    scr.rect(tail_x - 1, 95, 3, 2, A.PAL["BUBBLE_BG"])
-    # 右下角弹跳小三角光标 ▼
-    caret_y = 113 + (int(t * 3) % 2)
-    scr.rect(148, caret_y, 5, 1, A.PAL["TEXT_DIM"])
-    scr.rect(149, caret_y + 1, 3, 1, A.PAL["TEXT_DIM"])
-    scr.rect(150, caret_y + 2, 1, 1, A.PAL["TEXT_DIM"])
+    # 8) 底部气泡（摆件模式隐藏，突出纯粹桌面像素生态缸）
+    if not eco_mode and bubble:
+        scr.pill(4, 96, 152, 22, A.PAL["BUBBLE_BG"], A.PAL["BUBBLE_BORDER"])
+        scr.rect(6, 97, 148, 1, A.PAL["CLOUD_SH"])
+        tail_x = max(18, min(136, base_x + 22))
+        scr.rect(tail_x - 2, 94, 5, 3, A.PAL["BUBBLE_BORDER"])
+        scr.rect(tail_x - 1, 95, 3, 2, A.PAL["BUBBLE_BG"])
+        caret_y = 113 + (int(t * 3) % 2)
+        scr.rect(148, caret_y, 5, 1, A.PAL["TEXT_DIM"])
+        scr.rect(149, caret_y + 1, 3, 1, A.PAL["TEXT_DIM"])
+        scr.rect(150, caret_y + 2, 1, 1, A.PAL["TEXT_DIM"])
 
-    # 10) 合成 160×120 RGB（支持 Bayer 4×4 溶解）并邻近 2× 放大到 320×240
+    # 9) 合成 160×120 → 2× 邻近放大 320×240
     rgb160 = scr.to_rgb(mode, dissolve=dissolve)
     rgb320 = np.repeat(np.repeat(rgb160, 2, axis=0), 2, axis=1)
 
-    # 11) 在 320×240 原生像素分辨率叠加中英文点阵文字
+    # 10) 叠加 320×240 原生点阵中文与 ASCII
     txt_white = (255, 255, 255)
     txt_ink = (28, 34, 48) if not is_night_ui else (0, 0, 0)
     txt_sub = (182, 214, 245) if not is_night_ui else (255, 255, 255)
+    txt_green = (132, 232, 156) if not is_night_ui else txt_white
 
-    draw_pixel_text(rgb320, 44, 10, STAGE_NAMES[stage], txt_white, scale=1)
-    draw_pixel_text(rgb320, 82, 12, f"LV{stage + 1}", txt_sub, scale=1)
-    draw_pixel_text(rgb320, 12, 52, mood_label, txt_white, scale=1)
+    if not eco_mode:
+        draw_pixel_text(rgb320, 44, 10, STAGE_NAMES[stage], txt_white, scale=1)
+        draw_pixel_text(rgb320, 82, 12, f"LV{stage + 1}", txt_sub, scale=1)
+        draw_pixel_text(rgb320, 12, 52, mood_label, txt_white, scale=1)
 
-    # 番茄钟面板文字
-    if pomo_sec >= 0:
-        draw_pixel_text(rgb320, 14, 78, "番茄钟", txt_white, scale=1)
-        draw_pixel_text(rgb320, 122, 78, "专注", (130, 230, 150) if not is_night_ui else txt_white, scale=1)
-        mm, ss = divmod(pomo_sec, 60)
+    if panel == "guide":
+        cur_p = pp.get("page", 0)
+        draw_pixel_text(rgb320, 16, 80, "新手引导", txt_white, scale=1)
+        draw_pixel_text(rgb320, 146, 82, f"{cur_p + 1}/4", txt_sub, scale=1)
+        draw_pixel_text(rgb320, 16, 138, "按A说说话", txt_green, scale=1)
+    elif panel == "calib":
+        done_n = pp.get("done", 1)
+        draw_pixel_text(rgb320, 16, 80, "声音校准", txt_white, scale=1)
+        draw_pixel_text(rgb320, 144, 82, f"{done_n}/2", txt_green, scale=1)
+        draw_pixel_text(rgb320, 18, 156, "请朗读两句" if done_n < 2 else "已完成!", txt_sub, scale=1)
+    elif panel == "menu":
+        draw_pixel_text(rgb320, 16, 76, "菜单", txt_sub, scale=1)
+        draw_pixel_text(rgb320, 134, 78, "2/9", txt_sub, scale=1)
+        items = ["喂养", "番茄钟", "学舌:开", "摆件模式"]
+        for i, item in enumerate(items):
+            col = txt_green if i == pp.get("sel", 1) else txt_white
+            draw_pixel_text(rgb320, 22, 98 + i * 22, item, col, scale=1)
+    elif panel == "pomo":
+        draw_pixel_text(rgb320, 16, 78, "番茄钟", txt_white, scale=1)
+        draw_pixel_text(rgb320, 128, 78, "专注", txt_green, scale=1)
+        mm, ss = divmod(pp.get("sec", 1500), 60)
         clock_str = f"{mm:02d}:{ss:02d}"
         cw = measure_pixel_text_w(clock_str, scale=2)
-        draw_pixel_text(rgb320, 16 + (152 - cw) // 2, 108, clock_str, txt_white, scale=2)
-        draw_pixel_text(rgb320, 114, 158, f"{pomo_done}/4", txt_sub, scale=1)
+        draw_pixel_text(rgb320, 16 + (160 - cw) // 2, 108, clock_str, txt_white, scale=2)
+        draw_pixel_text(rgb320, 120, 158, f"{pp.get('done', 2)}/4", txt_sub, scale=1)
+    elif panel == "teach":
+        draw_pixel_text(rgb320, 16, 78, "教它认词", txt_white, scale=1)
+        draw_pixel_text(rgb320, 134, 80, "2/16", txt_sub, scale=1)
+        draw_pixel_text(rgb320, 28, 108, "< 喜欢你 >", txt_green, scale=1)
+        draw_pixel_text(rgb320, 18, 160, "已教" if pp.get("saved") else "请说: 喜欢你", txt_sub, scale=1)
+    elif panel == "lineage":
+        draw_pixel_text(rgb320, 16, 78, "家谱", txt_white, scale=1)
+        draw_pixel_text(rgb320, 118, 78, "第2代", txt_green, scale=1)
+        draw_pixel_text(rgb320, 16, 146, "小豆  阿绿", txt_white, scale=1)
+        draw_pixel_text(rgb320, 16, 166, "移栽: 喜欢你", txt_sub, scale=1)
 
-    # 气泡内单行垂直居中打字机文字
-    if bubble:
+    if not eco_mode and bubble:
         n_chars = max(1, int(math.ceil(len(bubble) * clamp(bubble_reveal))))
-        shown = bubble[:n_chars]
-        draw_pixel_text(rgb320, 20, 206, shown, txt_ink, scale=1)
+        draw_pixel_text(rgb320, 20, 206, bubble[:n_chars], txt_ink, scale=1)
 
     return rgb320
 
 
 # ---------------------------------------------------------------------
-# 工业设计风 Wio Terminal 机身渲染（2× 超采样抗锯齿 + 动态按键按压）
+# 工业设计风 Wio Terminal 机身（带缓存，极速渲染）
 # ---------------------------------------------------------------------
-def render_wio_device(screen320: np.ndarray, btn_a_down: float, btn_c_down: float, night_k: float) -> Image.Image:
-    """返回 RGBA 图像（基准尺寸 740×580，含外扩阴影区便于无缝倾斜旋转）"""
-    S = 2  # 2× 超采样抗锯齿
-    W_out, H_out = 780, 620
-    W2, H2 = W_out * S, H_out * S
-
-    # 先画柔和阴影层
-    shadow = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(shadow)
-    bx0, by0, bx1, by1 = 55 * S, 62 * S, 725 * S, 578 * S
-    sh_alpha = int(lerp(56, 115, night_k))
-    sd.rounded_rectangle([bx0 + 6 * S, by0 + 22 * S, bx1 + 6 * S, by1 + 26 * S], radius=34 * S, fill=(14, 22, 34, sh_alpha))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=24 * S))
-
-    canvas = shadow
-    d = ImageDraw.Draw(canvas)
-
-    # 顶部三个物理按键（A / B / C，位于左上檐，支持平滑下压动画）
-    btn_specs = [
-        (106, btn_a_down, True),   # Key A
-        (166, 0.0, False),         # Key B
-        (226, btn_c_down, True),   # Key C
-    ]
-    for bx, press, active in btn_specs:
-        dy = int(round(press * 5.0))
-        x0 = bx * S
-        x1 = (bx + 42) * S
-        y0 = (50 + dy) * S
-        y1 = 68 * S
-        cap_col = (64, 72, 84, 255) if press < 0.2 else (232, 116, 78, 255)
-        d.rounded_rectangle([x0, y0, x1, y1], radius=5 * S, fill=cap_col)
-        # 按压高亮微光环
-        if press > 0.08:
-            ring_a = int(170 * press)
-            d.ellipse(
-                [(bx + 21 - 24) * S, (46 - 14) * S, (bx + 21 + 24) * S, (46 + 18) * S],
-                outline=(236, 128, 86, ring_a),
-                width=2 * S,
-            )
-
-    # 右上侧蓝色电源/复位小拨动开关特征
-    d.rounded_rectangle([658 * S, 53 * S, 688 * S, 66 * S], radius=4 * S, fill=(78, 152, 228, 255))
-
-    # Wio Terminal 经典哑光洁白外壳（带细腻微渐变与倒角高光）
-    shell_top = lerp_rgb((250, 249, 246), (222, 228, 238), night_k)
-    shell_edge = lerp_rgb((214, 212, 206), (140, 150, 168), night_k)
-    d.rounded_rectangle([bx0, by0, bx1, by1], radius=32 * S, fill=(*shell_edge, 255))
-    d.rounded_rectangle([bx0 + 3 * S, by0 + 2 * S, bx1 - 3 * S, by1 - 5 * S], radius=30 * S, fill=(*shell_top, 255))
-    # 顶部高光棱线
-    d.rounded_rectangle(
-        [bx0 + 5 * S, by0 + 4 * S, bx1 - 5 * S, by1 - 7 * S],
-        radius=28 * S,
-        outline=(255, 255, 255, int(lerp(180, 90, night_k))),
-        width=2 * S,
-    )
-
-    # 黑色屏幕玻璃内框
-    gx0, gy0, gx1, gy1 = 76 * S, 82 * S, 704 * S, 536 * S
-    d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=16 * S, fill=(22, 26, 34, 255))
-    # 内框细微凹槽边
-    d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=16 * S, outline=(46, 52, 66, 255), width=2 * S)
-
-    # 底部细节：左侧极简丝印 + 扬声器微孔 + 右下角经典蓝色五向摇杆
-    silk_col = lerp_rgb((152, 154, 158), (112, 122, 138), night_k)
-    f_silk = load_font(FONT_MONO, 13 * S)
-    d.text((88 * S, 549 * S), "Wio Terminal", font=f_silk, fill=(*silk_col, 255))
-    # 扬声器点阵微孔
-    for row in range(2):
-        for col in range(6):
-            cx = (232 + col * 8) * S
-            cy = (552 + row * 7) * S
-            d.ellipse([cx - 2 * S, cy - 2 * S, cx + 2 * S, cy + 2 * S], fill=(*silk_col, 150))
-    # 右下角蓝色五向摇杆
-    jx, jy = 668 * S, 556 * S
-    d.ellipse([jx - 16 * S, jy - 16 * S, jx + 16 * S, jy + 16 * S], fill=(188, 194, 204, 255))
-    d.ellipse([jx - 13 * S, jy - 13 * S, jx + 13 * S, jy + 13 * S], fill=(62, 148, 232, 255))
-    d.ellipse([jx - 8 * S, jy - 9 * S, jx + 6 * S, jy + 5 * S], fill=(116, 186, 248, 160))
-
-    # 缩回 1× 抗锯齿机身
-    device = canvas.resize((W_out, H_out), Image.Resampling.LANCZOS)
-
-    # 严格整数 2× 邻近放大 LCD（320×240 → 640×480）——先精确贴入 604×454? 保持完美 600×450 或精确 2× 640×480!
-    # 调整：黑框 gx=76..704 宽 628, gy=82..536 高 454；改用完美 640×480 需 1.875? NO!
-    # 坚决保持 100% 整数 2× (640×480) 无插值！上面机身略放宽一点点就能放下 640×480 原生整数像素！
-    return device
-
-
 _SHELL_CACHE: dict[tuple[int, int, int], tuple[Image.Image, tuple[int, int]]] = {}
 
 
 def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: float) -> tuple[Image.Image, tuple[int, int]]:
-    """
-    构造精确容纳 640×480（320×240 严格 2× 整数像素）屏幕的 Wio Terminal 机身 RGBA 图像。
-    带缓存：静态昼/夜帧 0ms 复用，避免每帧重复做 2× 超采样高斯模糊。
-    返回 (device_rgba, (lcd_x0, lcd_y0))
-    """
     ckey = (int(round(night_k * 50)), int(round(btn_a_down * 20)), int(round(btn_c_down * 20)))
     if ckey in _SHELL_CACHE:
         cached_img, pos = _SHELL_CACHE[ckey]
         return cached_img.copy(), pos
+
     S = 2
     W_out, H_out = 760, 620
     W2, H2 = W_out * S, H_out * S
-
-    # 屏幕正好 640×480，居中偏上：(60, 68) .. (700, 548)
     lcd_x0, lcd_y0 = 60, 68
     bx0, by0, bx1, by1 = 34 * S, 42 * S, 726 * S, 594 * S
 
@@ -483,10 +444,8 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
     sh_alpha = int(lerp(46, 112, night_k))
     sd.rounded_rectangle([bx0 + 4 * S, by0 + 14 * S, bx1 + 4 * S, by1 + 16 * S], radius=34 * S, fill=(12, 20, 32, sh_alpha))
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=12 * S))
-
     d = ImageDraw.Draw(shadow)
 
-    # 顶部三按键 A / B / C
     for bx, press in [(84, btn_a_down), (144, 0.0), (204, btn_c_down)]:
         dy = int(round(press * 5.0))
         x0, x1 = bx * S, (bx + 42) * S
@@ -501,10 +460,8 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
                 width=2 * S,
             )
 
-    # 顶部右侧蓝色开关
     d.rounded_rectangle([662 * S, 33 * S, 692 * S, 46 * S], radius=4 * S, fill=(76, 152, 232, 255))
 
-    # 哑光白工业外壳
     shell_top = lerp_rgb((251, 250, 247), (224, 230, 240), night_k)
     shell_edge = lerp_rgb((216, 214, 208), (138, 148, 166), night_k)
     d.rounded_rectangle([bx0, by0, bx1, by1], radius=30 * S, fill=(*shell_edge, 255))
@@ -516,12 +473,10 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
         width=2 * S,
     )
 
-    # 深炭灰玻璃屏幕边框
     gx0, gy0, gx1, gy1 = (lcd_x0 - 12) * S, (lcd_y0 - 12) * S, (lcd_x0 + 640 + 12) * S, (lcd_y0 + 480 + 12) * S
     d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=14 * S, fill=(20, 24, 32, 255))
     d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=14 * S, outline=(50, 56, 70, 255), width=2 * S)
 
-    # 底部丝印、扬声器孔与经典蓝色五向摇杆
     silk_col = lerp_rgb((150, 154, 160), (118, 128, 144), night_k)
     f_silk = load_font(FONT_MONO, 13 * S)
     d.text((64 * S, 568 * S), "Wio Terminal  ·  SAMD51", font=f_silk, fill=(*silk_col, 255))
@@ -530,7 +485,6 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
             cx = (288 + col * 8) * S
             cy = (571 + row * 7) * S
             d.ellipse([cx - 2 * S, cy - 2 * S, cx + 2 * S, cy + 2 * S], fill=(*silk_col, 135))
-    # 蓝色五向摇杆
     jx, jy = 682 * S, 574 * S
     d.ellipse([jx - 14 * S, jy - 14 * S, jx + 14 * S, jy + 14 * S], fill=(186, 192, 202, 255))
     d.ellipse([jx - 11 * S, jy - 11 * S, jx + 11 * S, jy + 11 * S], fill=(58, 146, 232, 255))
@@ -543,17 +497,13 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
     return device.copy(), (lcd_x0, lcd_y0)
 
 
-# 预渲染无按键变化时的背景光晕查找表（极速且丝滑）
 YY, XX = np.mgrid[0:VID_H, 0:VID_W].astype(np.float32)
 RAD_BG = np.sqrt(((XX - 420.0) / 760.0) ** 2 + ((YY - 340.0) / 520.0) ** 2)
 RAD_BG = np.clip(RAD_BG, 0.0, 1.0)[..., None]
-
-
 _BG_CACHE: dict[int, Image.Image] = {}
 
 
 def make_studio_backdrop(night_k: float) -> Image.Image:
-    """温润摄影棚径向渐变背景：日间米白鼠尾草 ↔ 夜间深邃午夜靛蓝"""
     bkey = int(round(night_k * 50))
     if bkey in _BG_CACHE:
         return _BG_CACHE[bkey].copy()
@@ -561,10 +511,6 @@ def make_studio_backdrop(night_k: float) -> Image.Image:
     c_out_day = np.array([228.0, 236.0, 226.0], dtype=np.float32)
     c_in_night = np.array([26.0, 34.0, 52.0], dtype=np.float32)
     c_out_night = np.array([11.0, 15.0, 24.0], dtype=np.float32)
-
-    c_in = c_in_day * (1.0 - night_k) + c_in_night * night_k
-    c_out = c_out_day * (1.0 - night_k) + c_out_night * night_k
-    # 过渡中段略向深色微倾（gamma=1.35），让昼夜切换显得更有电影感且衬托白色文字
     dk = night_k ** 0.72 if night_k > 0.0 else 0.0
     c_in = c_in_day * (1.0 - dk) + c_in_night * dk
     c_out = c_out_day * (1.0 - dk) + c_out_night * dk
@@ -577,47 +523,71 @@ def make_studio_backdrop(night_k: float) -> Image.Image:
 
 
 # ---------------------------------------------------------------------
-# 章节文案定义（五幕结构，留白克制、杂志级排印）
+# 八幕全功能章节文案
 # ---------------------------------------------------------------------
 ACTS = [
     (
-        0.0, 5.2,
-        "01 / GROWTH",
-        "情绪植物",
-        "Wio Terminal 离线像素赛博宠物",
-        "夸奖即浇水，陪伴促成长。\n从一颗种子到六瓣开花，\n五阶段像素生命全离线运行。",
-        ["单板即玩", "无需联网", "Flash 掉电存档"],
+        0.0, 6.2,
+        "01 / ONBOARDING",
+        "开箱引导，两句校准",
+        "4 页像素新手引导 · 个人声线基线",
+        "首次开机自动进入 4 页图文教程，\n朗读两句正常语气即可建立声线基线，\n大幅减少平淡语气误判，掉电永久保存。",
+        ["C 端图文引导", "2 句声音校准", "Flash 持久化"],
     ),
     (
-        5.2, 12.2,
-        "02 / VOICE & MIMIC",
+        6.2, 12.8,
+        "02 / GROWTH & MOOD",
+        "情绪喂养，五阶成长",
+        "夸奖浇水 · 恶语萎蔫 · 干旱可救回",
+        "从种子、发芽、幼苗、花苞到六瓣开花，\n恶语或久不理会它会耷拉落泪，\n但只要一句温柔夸奖就能立刻焕发生机。",
+        ["5 阶段成长", "水分/心情双轨", "6h 干旱衰减"],
+    ),
+    (
+        12.8, 20.6,
+        "03 / VOICE & MIMIC",
         "听懂情绪，模仿语气",
         "离线 KWS · 韵律分析 · 植物语学舌",
-        "按 A 说句话，植物能分辨词意与语调，\n还会用五声音阶模仿你的起伏、语速\n与疑问尾音，同步张嘴歪头回话。",
-        ["16 内置词+自教", "疑问尾音识别", "实时口型同步"],
+        "按 A 说句话，离线融合词意与语调打分，\n植物用五声音阶模仿你的起伏、语速与\n疑问尾音，歪头同步张嘴回话。",
+        ["16 内置中文词", "疑问尾音识别", "实时口型同步"],
     ),
     (
-        12.2, 17.6,
-        "03 / DAY & NIGHT",
-        "昼夜双模式像素世界",
-        "光敏自动感应 · Bayer 4×4 抖动溶解",
-        "白天是 85 色阳光草坡，\n环境变暗即逐像素溶解为 1-bit 黑白\n贴纸风星夜与弯月，静静伴你入眠。",
-        ["85 色白昼", "1-bit 黑白星夜", "自动打盹 Zzz"],
+        20.6, 27.0,
+        "04 / DAY & NIGHT",
+        "光敏昼夜，抖动溶解",
+        "85 色阳光草坡 ↔ 1-bit 黑白星夜",
+        "板载光敏实时感应环境明暗，\n以 Bayer 4×4 有序抖动逐像素溶解，\n入夜自动切为弯月贴纸风并打盹 Zzz。",
+        ["85 色白昼", "1-bit 贴纸夜景", "晚安隐藏咒语"],
     ),
     (
-        17.6, 23.6,
-        "04 / MOTION & FOCUS",
-        "11 种体感与番茄伴读",
-        "三轴加速度物理反馈 · 4 档番茄钟",
-        "倾斜不倒翁摇曳、轻敲开心弹跳、\n画圈起风；切入番茄钟安静伴读，\n专注时晃动机身还会撒娇提醒分心。",
-        ["弹簧阻尼物理", "手绘像素番茄", "分心防打扰"],
+        27.0, 34.4,
+        "05 / 11 GESTURES",
+        "11 种三轴体感物理",
+        "倾斜摇曳 · 撞框弹星 · 倒立 · 撒娇",
+        "内置三轴加速度计驱动弹簧阻尼物理：\n倾斜不倒翁摆动、猛晃撞边反弹冒星、\n翻转倒立卖萌、轻敲双击开心弹跳。",
+        ["弹簧阻尼物理", "11 种手势识别", "粒子重力场"],
     ),
     (
-        23.6, 28.0,
-        "05 / CODECRAFT HUB",
+        34.4, 41.2,
+        "06 / MENU & POMODORO",
+        "9 项菜单与番茄伴读",
+        "4 档番茄循环 · 手绘番茄 · 分心提醒",
+        "按 C 打开 9 项复古功能菜单，可随时\n切换学舌/静音；番茄钟提供 4 档专注\n循环，专注期晃动机身会撒娇提醒分心。",
+        ["4 档专注预设", "手绘 7×7 番茄", "晃动暂停 10s"],
+    ),
+    (
+        41.2, 47.4,
+        "07 / TEACH · ECO · LINEAGE",
+        "自教声纹，桌搭家谱",
+        "教它认词 · 纯净摆件模式 · 多代传承",
+        "支持自教最多 16 条个人声纹模板，\n一键切入无打扰「摆件模式」生态缸，\n开花后还能移栽归档至多代家谱留念。",
+        ["16 词个人声纹", "纯净生态缸", "跨代家谱移栽"],
+    ),
+    (
+        47.4, 52.0,
+        "08 / OPEN SOURCE",
         "单板离线 · 一键烧录",
-        "EmotionPlant · Open Source (MIT)",
-        "无需外接传感器与任何排线，\n连接 Wio Terminal 即可通过\nCodeCraft Hub 网页一键烧录体验。",
+        "MIT 开源 · GitHub: EmberSuns/-",
+        "零外部接线、零 Wi-Fi、单板 Wio Terminal\n即开即玩。完整源码已开源，前往\nCodeCraft Hub 即可网页一键烧录体验。",
         ["Wio Terminal", "0x4000 固件", "AI 造物大赛"],
     ),
 ]
@@ -631,13 +601,11 @@ def draw_editorial_panel(
     act_alpha: float,
     act_slide_y: float,
 ):
-    """右侧杂志风排版区（x=812..1236），随昼夜平滑切换文字明暗极性"""
     _, _, tag, title, subtitle, body, pills = ACTS[active_act]
     overlay = Image.new("RGBA", (VID_W, VID_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
 
     a = clamp(act_alpha)
-    # 文字极性避开中灰低对比区：在 night_k 0.38..0.52 快速切到高反差象牙白，全程保证可读性
     text_k = smoothstep((night_k - 0.36) / 0.18)
     ink = lerp_rgb((24, 32, 40), (246, 249, 255), text_k)
     sub_col = lerp_rgb((76, 110, 88), (150, 202, 250), text_k)
@@ -649,36 +617,30 @@ def draw_editorial_panel(
     x0 = 814
     y = int(round(146 + act_slide_y))
 
-    # 章节编号细线徽标
     d.rectangle([x0, y + 7, x0 + 26, y + 9], fill=(*accent, int(255 * a)))
     d.text((x0 + 36, y - 2), tag, font=F_TAG, fill=(*accent, int(255 * a)))
     y += 38
 
-    # 主标题
     d.text((x0, y), title, font=F_TITLE, fill=(*ink, int(255 * a)))
-    y += 60
+    y += 58
 
-    # 副标题
     d.text((x0, y), subtitle, font=F_SUB, fill=(*sub_col, int(255 * a)))
     y += 42
 
-    # 极细分割线
-    line_col = lerp_rgb((206, 212, 204), (62, 76, 102), night_k)
-    d.rectangle([x0, y, x0 + 380, y + 1], fill=(*line_col, int(200 * a)))
+    line_col = lerp_rgb((206, 212, 204), (62, 76, 102), text_k)
+    d.rectangle([x0, y, x0 + 392, y + 1], fill=(*line_col, int(200 * a)))
     y += 26
 
-    # 正文三行
     for line in body.splitlines():
         d.text((x0, y), line, font=F_BODY, fill=(*body_col, int(255 * a)))
         y += 32
 
-    # 特性胶囊标签
     y += 18
     px = x0
     for ptxt in pills:
         bb = d.textbbox((0, 0), ptxt, font=F_PILL)
         pw = (bb[2] - bb[0]) + 22
-        if px + pw > 1240:
+        if px + pw > 1244:
             px = x0
             y += 36
         d.rounded_rectangle(
@@ -691,16 +653,15 @@ def draw_editorial_panel(
         d.text((px + 11, y + 6), ptxt, font=F_PILL, fill=(*ink, int(245 * a)))
         px += pw + 10
 
-    # 顶部右上角极简项目铭牌
-    brand_col = lerp_rgb((138, 144, 140), (132, 146, 168), night_k)
-    d.text((1042, 36), "EMOTION PLANT  ·  v1.0", font=F_MONO_XS, fill=(*brand_col, 200))
+    brand_col = lerp_rgb((138, 144, 140), (138, 152, 174), text_k)
+    d.text((1000, 36), "EMOTION PLANT  ·  FULL DEMO", font=F_MONO_XS, fill=(*brand_col, 210))
 
-    # 底部 5 段式极细进度指示条（像工业设计展示片的时间轴）
+    # 底部 8 段式章节时间轴
     bar_y = 668
-    seg_w = 72
-    seg_gap = 10
+    seg_w = 43
+    seg_gap = 7
     bx_start = x0
-    track_col = lerp_rgb((206, 212, 206), (48, 60, 82), night_k)
+    track_col = lerp_rgb((206, 212, 206), (48, 60, 82), text_k)
     for i, (s_t, e_t, *_rest) in enumerate(ACTS):
         sx = bx_start + i * (seg_w + seg_gap)
         d.rounded_rectangle([sx, bar_y, sx + seg_w, bar_y + 3], radius=2, fill=(*track_col, 220))
@@ -713,40 +674,38 @@ def draw_editorial_panel(
 
 
 # ---------------------------------------------------------------------
-# 主时间轴：驱动每一帧画面
+# 主时间轴：驱动 1,560 帧全功能演绎
 # ---------------------------------------------------------------------
 def render_frame(fi: int) -> Image.Image:
     t = fi / float(FPS)
 
-    # 确定当前幕与淡入淡出
     active_act = len(ACTS) - 1
     for i, (s_t, e_t, *_r) in enumerate(ACTS):
         if s_t <= t < e_t:
             active_act = i
             break
     act_s, act_e = ACTS[active_act][0], ACTS[active_act][1]
-    fade_in = ease_out_cubic((t - act_s) / 0.55)
-    fade_out = 1.0 - smoothstep((t - (act_e - 0.35)) / 0.35) if active_act < len(ACTS) - 1 else 1.0
+    fade_in = ease_out_cubic((t - act_s) / 0.50)
+    fade_out = 1.0 - smoothstep((t - (act_e - 0.30)) / 0.30) if active_act < len(ACTS) - 1 else 1.0
     act_alpha = min(fade_in, fade_out)
     act_slide_y = (1.0 - fade_in) * 14.0
 
-    # 全局昼夜背景气氛系数（Act III 12.2s..17.6s 丝滑入夜又复晓）
-    if t < 12.6:
+    # Act 4 昼夜氛围系数（20.6..27.0s）
+    if t < 21.1:
         night_k = 0.0
-    elif t < 14.0:
-        night_k = smoothstep((t - 12.6) / 1.4)
-    elif t < 16.9:
+    elif t < 22.6:
+        night_k = smoothstep((t - 21.1) / 1.5)
+    elif t < 26.0:
         night_k = 1.0
-    elif t < 17.8:
-        night_k = 1.0 - smoothstep((t - 16.9) / 0.9)
+    elif t < 27.0:
+        night_k = 1.0 - smoothstep((t - 26.0) / 1.0)
     else:
         night_k = 0.0
 
-    # 默认屏幕状态
     stage = 4
     frame_idx = 0
-    water = 80
-    mood = 82
+    water = 85
+    mood = 86
     growth_pip = 5
     mood_label = "HAPPY"
     bubble = "今天也要开心!"
@@ -757,82 +716,117 @@ def render_frame(fi: int) -> Image.Image:
     plant_dy = -1 if int(t * 1.6) % 2 else 0
     shear = 0
     body_deg = 0.0
+    rot180 = False
     mouth_open = False
     listen_level = -1
-    pomo_sec = -1
-    pomo_done = 2
+    panel = "none"
+    panel_param: dict = {}
+    eco_mode = False
     particles: list[tuple[str, float, float]] = []
     btn_a_down = 0.0
     btn_c_down = 0.0
     device_rot = 0.0
     device_offset_y = 0.0
 
-    # === Act I: 0.0 - 5.2s 开场与五阶段成长延时 ===
-    if t < 5.2:
-        intro_k = ease_out_cubic(t / 0.9)
-        device_offset_y = (1.0 - intro_k) * 28.0
-        # 阶段延时：0.8->发芽, 1.7->幼苗, 2.6->花苞, 3.5->开花
-        if t < 0.8:
-            stage, growth_pip, water, mood = 0, 2, 50, 60
+    # === Act 1 (0.0 - 6.2s): 4页新手图文引导 + 2句声音校准 ===
+    if t < 6.2:
+        intro_k = ease_out_cubic(t / 0.85)
+        device_offset_y = (1.0 - intro_k) * 26.0
+        stage, growth_pip, water, mood = 0, 1, 60, 70
+        if t < 3.0:
+            panel = "guide"
+            pg = min(3, int(t / 0.72))
+            panel_param = {"page": pg}
             bubble = "你好呀! 今天也要开心!"
-        elif t < 1.7:
-            stage, growth_pip, water, mood = 1, 3, 62, 70
-            bubble = "我又长大啦! 现在是「发芽」!"
-        elif t < 2.6:
-            stage, growth_pip, water, mood = 2, 4, 74, 80
-            bubble = "我又长大啦! 现在是「幼苗」!"
-        elif t < 3.5:
-            stage, growth_pip, water, mood = 3, 5, 86, 90
-            bubble = "我又长大啦! 现在是「花苞」!"
+            frame_idx = [0, 1, 0, 2][int(t * 2.5) % 4]
         else:
-            stage, growth_pip, water, mood = 4, 5, 95, 96
-            bubble = "我又长大啦! 现在是「开花」!"
-        # 每次阶段跳变瞬间给 0.35s 弹性拉伸入场 + 星星粒子
-        for et in (0.8, 1.7, 2.6, 3.5):
-            dt_e = t - et
-            if 0.0 <= dt_e < 0.45:
-                frame_idx = 4  # enter 拉伸帧
-                plant_dy = -int(round(math.sin(dt_e / 0.45 * math.pi) * 5))
-                particles.append(("FX_STAR", 62 - dt_e * 20, 48 - dt_e * 28))
-                particles.append(("FX_STAR", 98 + dt_e * 22, 46 - dt_e * 24))
-                particles.append(("FX_HEART", 78, 38 - dt_e * 30))
-        if frame_idx == 0:
-            p = int(t * 2.2) % 4
-            frame_idx = [0, 1, 0, 2][p]
+            panel = "calib"
+            ct = t - 3.0
+            done_n = 0 if ct < 1.1 else (1 if ct < 2.2 else 2)
+            lv = int(8 + 13 * abs(math.sin(ct * 8.5))) if done_n < 2 else 4
+            panel_param = {"done": done_n, "level": lv}
+            bubble = "请朗读两句" if done_n < 2 else "已完成!"
+            frame_idx = 1 if (done_n < 2 and int(ct * 5) % 2 == 0) else 0
+            if done_n == 2:
+                particles.append(("FX_STAR", 112, 46 - (ct - 2.2) * 18))
 
-    # === Act II: 5.2 - 12.2s 按 A 语音喂养 + 10 音节植物语学舌（精准口型同步）===
-    elif t < 12.2:
+    # === Act 2 (6.2 - 12.8s): 五阶段成长 + 恶语萎蔫落泪 → 夸奖救回 ===
+    elif t < 12.8:
+        lt = t - 6.2
+        if lt < 3.9:
+            # 五阶段快速成长延时
+            if lt < 0.7:
+                stage, growth_pip, water, mood = 0, 2, 55, 65
+                bubble = "你好呀! 今天也要开心!"
+            elif lt < 1.5:
+                stage, growth_pip, water, mood = 1, 3, 66, 74
+                bubble = "我又长大啦! 现在是「发芽」!"
+            elif lt < 2.3:
+                stage, growth_pip, water, mood = 2, 4, 78, 84
+                bubble = "我又长大啦! 现在是「幼苗」!"
+            elif lt < 3.1:
+                stage, growth_pip, water, mood = 3, 5, 88, 92
+                bubble = "我又长大啦! 现在是「花苞」!"
+            else:
+                stage, growth_pip, water, mood = 4, 5, 96, 98
+                bubble = "我又长大啦! 现在是「开花」!"
+            for et in (0.7, 1.5, 2.3, 3.1):
+                de = lt - et
+                if 0.0 <= de < 0.40:
+                    frame_idx = 4
+                    plant_dy = -int(round(math.sin(de / 0.40 * math.pi) * 5))
+                    particles.append(("FX_STAR", 60 - de * 18, 48 - de * 24))
+                    particles.append(("FX_STAR", 98 + de * 20, 46 - de * 22))
+        elif lt < 5.2:
+            # 恶语/萎蔫对比（droop2 + 泪滴）
+            stage, growth_pip, water, mood = 4, 5, 40, 35
+            mood_label = "SAD"
+            frame_idx = 6  # droop2
+            plant_dx = -1 if int(lt * 8) % 2 == 0 else 1
+            plant_dy = 1
+            bubble = "呜…好难过…"
+            tt = (lt - 3.9) % 0.9
+            particles.append(("FX_TEAR", 72, 66 + tt * 18))
+            particles.append(("FX_LEAF", 92 + tt * 10, 56 + tt * 16))
+        else:
+            # 夸奖立刻救回！
+            stage, growth_pip, water, mood = 4, 5, 95, 98
+            mood_label = "HAPPY"
+            rt = lt - 5.2
+            plant_dy = -int(round(abs(math.sin(rt * 6.5)) * 5))
+            frame_idx = [1, 0, 2][int(rt * 7) % 3]
+            bubble = "谢谢你! 好开心!"
+            particles.append(("FX_HEART", 62, 50 - rt * 18))
+            particles.append(("FX_HEART", 96, 48 - rt * 20))
+            particles.append(("FX_STAR", 78, 42 - rt * 16))
+
+    # === Act 3 (12.8 - 20.6s): 按 A 语音识别 + 10 音节植物语学舌（精准口型同步）===
+    elif t < 20.6:
         stage, growth_pip = 4, 5
-        if t < 5.75:
-            # 按下顶部 A 键
-            btn_a_down = math.sin(clamp((t - 5.35) / 0.35) * math.pi)
-            water, mood = 80, 82
+        if t < 13.45:
+            btn_a_down = math.sin(clamp((t - 13.05) / 0.35) * math.pi)
+            water, mood = 80, 84
             bubble = "按A说说话"
-            frame_idx = 0
-        elif t < 7.25:
-            # 聆听态：实时绿色音量条随人声节拍起伏
-            water, mood = 80, 82
+        elif t < 15.25:
+            water, mood = 80, 84
             bubble = "我在听…"
-            lt = t - 5.75
-            env = math.sin(clamp(lt / 1.5) * math.pi)
+            lt = t - 13.45
+            env = math.sin(clamp(lt / 1.8) * math.pi)
             wave_l = 0.55 + 0.45 * math.sin(lt * 19.0) * math.cos(lt * 7.3)
             listen_level = int(clamp(env * wave_l * 22.0, 2, 22))
             frame_idx = 1 if int(lt * 4) % 2 == 0 else 2
-        elif t < 7.75:
-            # 识别回显
-            water, mood = 80, 82
+        elif t < 15.85:
+            water, mood = 80, 84
             bubble = "你: 开心 +0.92"
-            bubble_reveal = clamp((t - 7.25) / 0.35)
-            frame_idx = 0
+            bubble_reveal = clamp((t - 15.25) / 0.4)
         else:
-            # 学舌回话！口型严格跟着 MIMIC_SCHEDULE 开合，尾音上扬歪头！
-            water, mood = 95, 98
+            water, mood = 96, 100
             m_open, note_i = is_mimic_mouth_open(t)
             mouth_open = m_open
             bubble = "哔哩? 你在问我吗~"
-            bubble_reveal = clamp((t - 7.75) / 0.65)
-            if t < 9.35:
-                shear = 2  # 疑问好奇歪头
+            bubble_reveal = clamp((t - 15.85) / 0.65)
+            if t < 17.45:
+                shear = 2
                 if m_open:
                     frame_idx = 1 if (note_i % 2 == 0) else 2
                     plant_dy = -2
@@ -840,95 +834,158 @@ def render_frame(fi: int) -> Image.Image:
                     frame_idx = 0
                     plant_dy = 0
             else:
-                # 开心弹跳收尾
-                phase = ((t - 9.35) % 0.52) / 0.52
+                phase = ((t - 17.45) % 0.52) / 0.52
                 plant_dy = -int(round(4.0 * math.sin(phase * math.pi)))
-                frame_idx = [1, 0, 2][int((t - 9.35) * 7) % 3]
-            # 漂浮音符与爱心粒子
-            dt_m = t - 7.75
+                frame_idx = [1, 0, 2][int((t - 17.45) * 7) % 3]
+            dt_m = t - 15.85
             for k in range(3):
-                pt = (dt_m - k * 0.35)
-                if 0.0 <= pt < 1.8:
+                pt = dt_m - k * 0.35
+                if 0.0 <= pt < 2.0:
                     particles.append(("FX_NOTE", 94 + k * 8 + math.sin(pt * 5) * 4, 52 - pt * 18))
             if dt_m > 0.6:
                 pt2 = (dt_m - 0.6) % 1.4
                 particles.append(("FX_HEART", 56 + math.sin(pt2 * 4) * 5, 54 - pt2 * 16))
 
-    # === Act III: 12.2 - 17.6s Bayer 4×4 昼夜溶解 + 黑白贴纸星夜打盹 ===
-    elif t < 17.6:
+    # === Act 4 (20.6 - 27.0s): 光敏 Bayer 4×4 溶解 + 黑白弯月星夜安睡 ===
+    elif t < 27.0:
         stage, growth_pip, water, mood = 4, 5, 95, 96
-        if t < 12.6:
+        if t < 21.1:
             mode = "day"
             bubble = "安静下来啦…"
-        elif t < 14.0:
-            dissolve = smoothstep((t - 12.6) / 1.4)
+        elif t < 22.6:
+            dissolve = smoothstep((t - 21.1) / 1.5)
             mood_label = "SLEEP" if dissolve > 0.5 else "HAPPY"
             bubble = "晚安… 我会梦见你"
-            bubble_reveal = clamp((t - 12.8) / 0.9)
+            bubble_reveal = clamp((t - 21.3) / 0.9)
             frame_idx = 3 if dissolve > 0.55 else 0
-        elif t < 16.9:
+        elif t < 26.0:
             mode = "night"
             mood_label = "SLEEP"
-            frame_idx = 3  # 闭眼安睡
+            frame_idx = 3
             plant_dy = int(t * 0.9) % 2
             bubble = "晚安… 我会梦见你"
-            # Zzz 粒子缓升
-            zt = (t - 14.0) % 1.5
+            zt = (t - 22.6) % 1.5
             particles.append(("FX_ZZZ", 92 + zt * 8, 52 - zt * 15))
-            zt2 = (t - 14.75) % 1.5
-            if t > 14.75:
+            if t > 23.3:
+                zt2 = (t - 23.3) % 1.5
                 particles.append(("FX_ZZZ", 96 + zt2 * 7, 46 - zt2 * 14))
         else:
-            dissolve = 1.0 - smoothstep((t - 16.9) / 0.7)
+            dissolve = 1.0 - smoothstep((t - 26.0) / 1.0)
             mood_label = "HAPPY" if dissolve < 0.5 else "SLEEP"
             bubble = "早安! 新的一天~"
             frame_idx = 0
 
-    # === Act IV: 17.6 - 23.6s 物理倾斜摆动 + 番茄钟伴读 ===
-    elif t < 23.6:
+    # === Act 5 (27.0 - 34.4s): 11 种体感（倾斜摇曳 + 强晃撞框 + 倒立翻转 + 轻敲笑眯眼）===
+    elif t < 34.4:
+        mt = t - 27.0
         stage, growth_pip, water, mood = 4, 5, 96, 98
-        if t < 20.5:
-            # 机身平滑左右倾斜 ±8.5°，盆栽反方向弹性摇曳 + 轻敲弹跳
-            mt = t - 17.6
-            if mt < 1.9:
-                device_rot = 8.5 * math.sin(mt * math.pi / 0.95) * (1.0 - 0.15 * mt)
-                shear = int(round(-device_rot * 0.75))
-                body_deg = -device_rot * 0.65
-                plant_dx = int(round(device_rot * 1.1))
-                frame_idx = 1 if device_rot > 2 else (2 if device_rot < -2 else 0)
-                bubble = "摇摇晃晃好舒服~"
+        if mt < 2.4:
+            # 倾斜摇曳
+            device_rot = 9.0 * math.sin(mt * math.pi / 1.15) * (1.0 - 0.12 * mt)
+            shear = int(round(-device_rot * 0.75))
+            body_deg = -device_rot * 0.65
+            plant_dx = int(round(device_rot * 1.1))
+            frame_idx = 1 if device_rot > 2 else (2 if device_rot < -2 else 0)
+            bubble = "摇摇晃晃好舒服~"
+        elif mt < 4.1:
+            # 强晃撞框弹星！
+            bt = mt - 2.4
+            if bt < 0.35:
+                k = ease_out_cubic(bt / 0.35)
+                plant_dx = int(round(k * 42))
+                body_deg = k * 18.0
+                frame_idx = 8  # dizzy
             else:
-                # 轻敲开心弹跳
-                bt = mt - 1.9
-                plant_dy = -int(round(abs(math.sin(bt * 6.5)) * 7 * math.exp(-bt * 1.3)))
-                frame_idx = 9  # giggle 笑眯眼
-                bubble = "好开心! 再摸摸我~"
-                particles.append(("FX_HEART", 64, 46 - bt * 18))
-                particles.append(("FX_HEART", 96, 48 - bt * 20))
+                rb = bt - 0.35
+                plant_dx = int(round(42 * math.exp(-rb * 4.0) * math.cos(rb * 9.0)))
+                body_deg = -16.0 * math.exp(-rb * 3.5) * math.cos(rb * 8.0)
+                frame_idx = 10 if rb < 0.7 else 8  # surprise → dizzy
+                particles.append(("FX_STAR", 136 - rb * 18, 52 - rb * 16))
+                particles.append(("FX_STAR", 140 - rb * 12, 68 + rb * 8))
+                particles.append(("FX_STAR", 130 - rb * 22, 42 - rb * 12))
+            bubble = "好晕…"
+        elif mt < 5.8:
+            # 翻转倒立
+            ft = mt - 4.1
+            rot180 = True
+            frame_idx = 10  # surprise
+            plant_dy = int(round(math.sin(ft * 4.0) * 2))
+            bubble = "翻转啦!"
+            particles.append(("FX_STAR", 52, 48 - (ft % 1.0) * 14))
+            particles.append(("FX_STAR", 104, 48 - ((ft + 0.5) % 1.0) * 14))
         else:
-            # 按 C 键切入番茄钟伴读界面
-            pt = t - 20.5
+            # 轻敲双击开心笑眯眼弹跳
+            gt = mt - 5.8
+            plant_dy = -int(round(abs(math.sin(gt * 6.8)) * 7 * math.exp(-gt * 1.1)))
+            frame_idx = 9  # giggle
+            bubble = "好开心! 再摸摸我~"
+            particles.append(("FX_HEART", 60, 48 - gt * 18))
+            particles.append(("FX_HEART", 96, 46 - gt * 20))
+
+    # === Act 6 (34.4 - 41.2s): 按 C 9 项菜单 → 番茄钟伴读 → 晃动分心提醒 ===
+    elif t < 41.2:
+        pt = t - 34.4
+        stage, growth_pip, water, mood = 4, 5, 96, 98
+        if pt < 2.2:
             if pt < 0.35:
                 btn_c_down = math.sin((pt / 0.35) * math.pi)
-            pomo_sec = max(0, 25 * 60 - int(pt))
-            pomo_done = 2
+            panel = "menu"
+            sel = 0 if pt < 0.8 else (1 if pt < 1.5 else 1)
+            panel_param = {"sel": sel}
+            bubble = "按A说说话  按C入菜单"
+        elif pt < 5.0:
+            panel = "pomo"
+            psec = max(0, 25 * 60 - int(pt - 2.2))
+            panel_param = {"sec": psec, "done": 2}
             frame_idx = 0 if (int(pt * 1.2) % 3 != 2) else 3
-            bubble = "专注中… 别晃我哦"
-            bubble_reveal = clamp(pt / 0.5)
+            bubble = "安静下来啦…"
+        else:
+            # 专注期间晃动触发分心提醒！
+            dt_d = pt - 5.0
+            panel = "pomo"
+            panel_param = {"sec": 25 * 60 - 3, "done": 2}
+            device_rot = 4.5 * math.sin(dt_d * 18.0) * math.exp(-dt_d * 2.2)
+            frame_idx = 10  # surprise
+            plant_dx = -1 if int(dt_d * 12) % 2 == 0 else 1
+            bubble = "别晃我 我在专注"
 
-    # === Act V: 23.6 - 28.0s 收尾英雄卡 ===
+    # === Act 7 (41.2 - 47.4s): 教它认词 · 纯净摆件模式 · 多代家谱 ===
+    elif t < 47.4:
+        st = t - 41.2
+        stage, growth_pip, water, mood = 4, 5, 98, 98
+        if st < 2.1:
+            panel = "teach"
+            saved = st > 1.3
+            lv = int(8 + 12 * abs(math.sin(st * 11.0))) if not saved else 2
+            panel_param = {"level": lv, "saved": saved}
+            bubble = "请说: 喜欢你" if not saved else "已记住!"
+            if saved:
+                particles.append(("FX_STAR", 112, 48 - (st - 1.3) * 18))
+        elif st < 4.2:
+            # 摆件模式：零 HUD 纯净桌面像素生态缸
+            eco_mode = True
+            frame_idx = [0, 1, 0, 2][int(st * 1.8) % 4]
+            if (st % 2.4) < 0.18:
+                frame_idx = 3
+        else:
+            # 多代家谱移栽
+            panel = "lineage"
+            frame_idx = [0, 1, 0, 2][int(st * 2.0) % 4]
+            bubble = "谢谢你! 好开心!"
+            particles.append(("FX_HEART", 114, 48 - (st - 4.2) * 12))
+
+    # === Act 8 (47.4 - 52.0s): 开源与一键烧录收尾卡 ===
     else:
         stage, growth_pip, water, mood = 4, 5, 100, 100
         frame_idx = [0, 1, 0, 2][int(t * 2.0) % 4]
-        if (t % 3.2) < 0.18:
-            frame_idx = 3  # 自然眨眼
+        if (t % 3.0) < 0.18:
+            frame_idx = 3
         bubble = "按A说说话  按C入菜单"
-        bubble_reveal = clamp((t - 23.6) / 0.7)
-        pt = (t - 23.6) % 2.0
+        bubble_reveal = clamp((t - 47.4) / 0.7)
+        pt = (t - 47.4) % 2.0
         particles.append(("FX_STAR", 50 + math.sin(pt * 3) * 4, 46 - pt * 12))
         particles.append(("FX_NOTE", 104, 48 - pt * 11))
 
-    # 1) 渲染 320×240 像素屏并 2× 严格邻近放大到 640×480
     scr320 = render_firmware_screen(
         t=t,
         stage=stage,
@@ -945,19 +1002,19 @@ def render_frame(fi: int) -> Image.Image:
         plant_dy=plant_dy,
         shear=shear,
         body_deg=body_deg,
+        rot180=rot180,
         mouth_open=mouth_open,
         listen_level=listen_level,
-        pomo_sec=pomo_sec,
-        pomo_done=pomo_done,
+        panel=panel,
+        panel_param=panel_param,
+        eco_mode=eco_mode,
         particles=particles,
     )
     scr640 = Image.fromarray(scr320, mode="RGB").resize((640, 480), Image.Resampling.NEAREST)
 
-    # 2) 合成工业风 Wio Terminal 机身 + LCD
     device, (lx0, ly0) = build_wio_shell_template(night_k, btn_a_down, btn_c_down)
     device.paste(scr640, (lx0, ly0))
 
-    # 玻璃极淡斜向高光（增加真实硬件质感但不遮挡像素）
     glint = Image.new("RGBA", device.size, (0, 0, 0, 0))
     gd = ImageDraw.Draw(glint)
     gd.polygon([(lx0, ly0), (lx0 + 230, ly0), (lx0, ly0 + 190)], fill=(255, 255, 255, 10))
@@ -966,29 +1023,22 @@ def render_frame(fi: int) -> Image.Image:
     if abs(device_rot) > 0.05:
         device = device.rotate(device_rot, resample=Image.Resampling.BICUBIC, expand=False)
 
-    # 3) 合成主画布（背景 + Wio Terminal + 右侧杂志风排版）
     bg = make_studio_backdrop(night_k).convert("RGBA")
-    dev_x = 32
-    dev_y = int(round(48 + device_offset_y))
-    bg.alpha_composite(device, (dev_x, dev_y))
-
+    bg.alpha_composite(device, (32, int(round(48 + device_offset_y))))
     draw_editorial_panel(bg, t, night_k, active_act, act_alpha, act_slide_y)
 
-    # 4) 全局淡入淡出（开头 0.45s，结尾 0.55s）
     if t < 0.45:
         k = smoothstep(t / 0.45)
-        black = Image.new("RGBA", (VID_W, VID_H), (245, 242, 235, int((1.0 - k) * 255)))
-        bg.alpha_composite(black)
-    elif t > DURATION - 0.55:
-        k = smoothstep((t - (DURATION - 0.55)) / 0.55)
-        fade = Image.new("RGBA", (VID_W, VID_H), (245, 242, 235, int(k * 255)))
-        bg.alpha_composite(fade)
+        bg.alpha_composite(Image.new("RGBA", (VID_W, VID_H), (245, 242, 235, int((1.0 - k) * 255))))
+    elif t > DURATION - 0.60:
+        k = smoothstep((t - (DURATION - 0.60)) / 0.60)
+        bg.alpha_composite(Image.new("RGBA", (VID_W, VID_H), (245, 242, 235, int(k * 255))))
 
     return bg.convert("RGB")
 
 
 # ---------------------------------------------------------------------
-# 原创合成 44.1kHz 立体声配乐 + 帧级同步 SFX
+# 52 秒原创立体声配乐 + 全八幕精准同步音效
 # ---------------------------------------------------------------------
 def synth_audio(wav_path: Path):
     n = int(DURATION * SR)
@@ -1003,7 +1053,6 @@ def synth_audio(wav_path: Path):
         i1 = min(n, i0 + m)
         seg = np.arange(i1 - i0, dtype=np.float64) / SR
         if kind == "kalimba":
-            # 温暖五声音阶木琴/八音盒（基频 + 柔和二次/三次谐波 + 指数衰减）
             env = np.minimum(seg / 0.008, 1.0) * np.exp(-seg * 5.2)
             sig = (
                 0.76 * np.sin(2.0 * np.pi * freq * seg)
@@ -1011,11 +1060,9 @@ def synth_audio(wav_path: Path):
                 + 0.06 * np.sin(2.0 * np.pi * freq * 3.0 * seg) * np.exp(-seg * 14.0)
             ) * env
         elif kind == "chirp":
-            # 植物语动森风可爱学舌（带微小上滑尾音 + 圆润柔方波泛音）
             f_inst = freq * (1.0 + 0.04 * (seg / max(0.01, dur)))
             ph = 2.0 * np.pi * np.cumsum(f_inst) / SR
-            env = np.minimum(seg / 0.005, 1.0) * np.minimum((dur - seg) / 0.010, 1.0)
-            env = np.clip(env, 0.0, 1.0)
+            env = np.clip(np.minimum(seg / 0.005, 1.0) * np.minimum((dur - seg) / 0.010, 1.0), 0.0, 1.0)
             sig = (0.72 * np.sin(ph) + 0.22 * np.sin(2.0 * ph) + 0.06 * np.sin(3.0 * ph)) * env
         elif kind == "click":
             env = np.exp(-seg * 140.0)
@@ -1025,6 +1072,11 @@ def synth_audio(wav_path: Path):
             ph = 2.0 * np.pi * np.cumsum(f_inst) / SR
             env = np.minimum(seg / 0.006, 1.0) * np.exp(-seg * 7.0)
             sig = (0.8 * np.sin(ph) + 0.2 * np.sin(2.0 * ph)) * env
+        elif kind == "bonk":
+            f_inst = freq * np.exp(-seg * 10.0) + 110.0
+            ph = 2.0 * np.pi * np.cumsum(f_inst) / SR
+            env = np.minimum(seg / 0.003, 1.0) * np.exp(-seg * 14.0)
+            sig = np.sin(ph) * env
         else:
             env = np.minimum(seg / 0.015, 1.0) * np.exp(-seg * 3.4)
             sig = np.sin(2.0 * np.pi * freq * seg) * env
@@ -1034,53 +1086,68 @@ def synth_audio(wav_path: Path):
         L[i0:i1] += sig * gl
         R[i0:i1] += sig * gr
 
-    # 1) 轻柔治愈五声音阶背景旋律（C 大调五声：C4/D4/E4/G4/A4/C5/D5/E5）
-    #    在学舌片段（7.5s..9.4s）主动让出声场（ducking），突出植物回话！
+    # 温暖治愈五声音阶背景旋律（在学舌片段压低避让，在夜间段降八度柔和）
     arp_notes = [261.63, 329.63, 392.00, 523.25, 392.00, 440.00, 329.63, 392.00,
                  293.66, 392.00, 440.00, 587.33, 440.00, 392.00, 329.63, 261.63]
     step = 0.42
     t_bgm = 0.20
     idx = 0
     while t_bgm < DURATION - 0.8:
-        # 夜间模式移低半个八度更安静，学舌期间压低音量
-        in_night = 12.6 <= t_bgm <= 17.2
-        in_mimic = 7.4 <= t_bgm <= 9.5
-        base_amp = 0.075 if in_mimic else (0.11 if in_night else 0.145)
+        in_night = 21.1 <= t_bgm <= 26.2
+        in_mimic = 15.5 <= t_bgm <= 17.6
+        base_amp = 0.072 if in_mimic else (0.105 if in_night else 0.14)
         freq = arp_notes[idx % len(arp_notes)] * (0.5 if in_night else 1.0)
         pan = 0.28 * math.sin(idx * 0.8)
         add_tone(t_bgm, 0.75, freq, base_amp, pan=pan, kind="kalimba")
         if idx % 4 == 0:
-            add_tone(t_bgm, 1.15, freq * 0.5, base_amp * 0.72, pan=-pan * 0.5, kind="sine")
+            add_tone(t_bgm, 1.15, freq * 0.5, base_amp * 0.70, pan=-pan * 0.5, kind="sine")
         t_bgm += step
         idx += 1
 
-    # 2) Act I 五阶段成长上行叮咚音效
-    for i, et in enumerate([0.8, 1.7, 2.6, 3.5]):
-        hz = [523.25, 659.25, 783.99, 1046.50][i]
-        add_tone(et, 0.35, hz, 0.20, pan=0.15, kind="kalimba")
-        add_tone(et + 0.07, 0.42, hz * 1.25, 0.16, pan=-0.15, kind="kalimba")
+    # Act 1 校准完成清脆叮咚
+    add_tone(5.20, 0.35, 659.25, 0.19, pan=-0.1, kind="kalimba")
+    add_tone(5.32, 0.45, 880.00, 0.21, pan=0.1, kind="kalimba")
 
-    # 3) Act II 按 A 键微动咔哒 + 精确 10 音节植物语上扬学舌
-    add_tone(5.45, 0.04, 1600.0, 0.24, pan=-0.2, kind="click")
+    # Act 2 五阶段成长上行叮咚 + 委屈下行音 + 救回开心和弦
+    for i, et in enumerate([6.9, 7.7, 8.5, 9.3]):
+        hz = [523.25, 659.25, 783.99, 1046.50][i]
+        add_tone(et, 0.32, hz, 0.19, pan=0.12, kind="kalimba")
+        add_tone(et + 0.07, 0.38, hz * 1.25, 0.15, pan=-0.12, kind="kalimba")
+    add_tone(10.15, 0.35, 392.00, 0.18, pan=0.0, kind="kalimba")
+    add_tone(10.35, 0.45, 329.63, 0.18, pan=0.0, kind="kalimba")
+    add_tone(11.42, 0.32, 783.99, 0.20, pan=-0.1, kind="kalimba")
+    add_tone(11.55, 0.45, 1046.50, 0.22, pan=0.1, kind="kalimba")
+
+    # Act 3 按 A 咔哒 + 10 音节精准上扬疑问学舌 + 开心回响
+    add_tone(13.15, 0.04, 1600.0, 0.24, pan=-0.2, kind="click")
     for s, e, hz in MIMIC_SCHEDULE:
         add_tone(s, e - s, hz, 0.30, pan=0.05, kind="chirp")
-    # 开心反馈小和弦
-    add_tone(9.35, 0.30, 783.99, 0.18, pan=-0.1, kind="kalimba")
-    add_tone(9.47, 0.45, 1046.50, 0.20, pan=0.1, kind="kalimba")
+    add_tone(17.45, 0.30, 783.99, 0.18, pan=-0.1, kind="kalimba")
+    add_tone(17.57, 0.45, 1046.50, 0.20, pan=0.1, kind="kalimba")
 
-    # 4) Act III 昼夜切换柔和下行夜曲钟声
+    # Act 4 入夜柔和下行钟声
     for i, hz in enumerate([659.25, 523.25, 392.00]):
-        add_tone(12.75 + i * 0.22, 0.85, hz, 0.16, pan=(-0.2 + i * 0.2), kind="kalimba")
+        add_tone(21.25 + i * 0.22, 0.85, hz, 0.16, pan=(-0.2 + i * 0.2), kind="kalimba")
 
-    # 5) Act IV 轻敲弹跳 boing + 按 C 番茄钟清脆提示音
-    add_tone(19.55, 0.32, 420.0, 0.22, pan=0.0, kind="boing")
-    add_tone(20.55, 0.04, 1600.0, 0.22, pan=-0.2, kind="click")
-    add_tone(20.68, 0.55, 880.0, 0.18, pan=0.12, kind="kalimba")
-    add_tone(20.86, 0.65, 1174.66, 0.16, pan=-0.12, kind="kalimba")
+    # Act 5 撞框 bonk + 翻转 whoa + 轻敲 boing
+    add_tone(29.72, 0.22, 340.0, 0.28, pan=0.25, kind="bonk")
+    add_tone(31.15, 0.28, 587.33, 0.18, pan=0.0, kind="boing")
+    add_tone(32.85, 0.32, 440.0, 0.22, pan=0.0, kind="boing")
 
-    # 软限幅 + 头尾淡入淡出
+    # Act 6 按 C 菜单咔哒 + 番茄钟启动钟 + 晃动分心提示
+    add_tone(34.50, 0.04, 1600.0, 0.22, pan=-0.2, kind="click")
+    add_tone(36.60, 0.50, 880.00, 0.18, pan=0.1, kind="kalimba")
+    add_tone(36.78, 0.60, 1174.66, 0.16, pan=-0.1, kind="kalimba")
+    add_tone(39.42, 0.20, 480.0, 0.22, pan=0.0, kind="bonk")
+
+    # Act 7 教它认词成功叮咚 + 家谱移栽柔光和弦
+    add_tone(42.52, 0.36, 880.00, 0.20, pan=0.1, kind="kalimba")
+    add_tone(42.65, 0.48, 1046.50, 0.20, pan=-0.1, kind="kalimba")
+    add_tone(45.45, 0.60, 523.25, 0.16, pan=-0.15, kind="kalimba")
+    add_tone(45.60, 0.70, 659.25, 0.16, pan=0.15, kind="kalimba")
+
     fade_in_n = int(0.4 * SR)
-    fade_out_n = int(0.9 * SR)
+    fade_out_n = int(1.0 * SR)
     env_all = np.ones(n, dtype=np.float64)
     env_all[:fade_in_n] = np.linspace(0.0, 1.0, fade_in_n)
     env_all[-fade_out_n:] = np.linspace(1.0, 0.0, fade_out_n)
@@ -1099,9 +1166,6 @@ def synth_audio(wav_path: Path):
         wf.writeframes(pcm.tobytes())
 
 
-# ---------------------------------------------------------------------
-# 主流程：流式喂给 ffmpeg 编码 MP4（无需落盘几百张 PNG，又快又省空间）
-# ---------------------------------------------------------------------
 def main():
     DIST.mkdir(parents=True, exist_ok=True)
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
@@ -1132,13 +1196,15 @@ def main():
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     assert proc.stdin is not None
 
-    # 顺便保存 5 张关键帧截图供审美自检
     key_frames = {
-        int(3.9 * FPS): "kf1_growth.png",
-        int(8.35 * FPS): "kf2_mimic.png",
-        int(13.3 * FPS): "kf3_dissolve.png",
-        int(15.2 * FPS): "kf4_night.png",
-        int(21.4 * FPS): "kf5_pomo.png",
+        int(4.4 * FPS): "v2_kf1_calib.png",
+        int(10.5 * FPS): "v2_kf2_sad.png",
+        int(16.45 * FPS): "v2_kf3_mimic.png",
+        int(24.0 * FPS): "v2_kf4_night.png",
+        int(31.8 * FPS): "v2_kf5_flip.png",
+        int(35.8 * FPS): "v2_kf6_menu.png",
+        int(44.2 * FPS): "v2_kf7_eco.png",
+        int(46.2 * FPS): "v2_kf8_lineage.png",
     }
 
     for fi in range(TOTAL_FRAMES):
@@ -1146,7 +1212,7 @@ def main():
         if fi in key_frames:
             img.save(PREVIEW_DIR / key_frames[fi])
         proc.stdin.write(img.tobytes())
-        if (fi + 1) % 150 == 0 or fi + 1 == TOTAL_FRAMES:
+        if (fi + 1) % 300 == 0 or fi + 1 == TOTAL_FRAMES:
             print(f"  progress: {fi + 1}/{TOTAL_FRAMES} ({(fi + 1) * 100 // TOTAL_FRAMES}%)", flush=True)
 
     proc.stdin.close()

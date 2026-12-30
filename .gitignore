@@ -8,6 +8,7 @@ __pycache__/
 build/
 .staging/
 dist/_demo_*
+dist/EmotionPlant_RealHardware.mp4
 logs/
 
 # Agent / CLI transient & local review files (keep local-only metadata out of public repo)

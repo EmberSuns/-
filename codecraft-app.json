@@ -46,7 +46,25 @@
   "deployment": {
     "blocks": [
       {
-        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_Demo.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
+        "content": "<strong>实机运行演示（1 分 48 秒实体 Wio Terminal 拍摄）</strong>",
+        "id": "intro_real_cap",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_RealHardware.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
+        "id": "intro_real_video",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "<strong>全功能像素界面导览（52 秒八幕全景：新手校准、五阶成长、离线语音与学舌、昼夜溶解、11 种体感、番茄钟、教它认词、摆件模式与多代家谱）</strong>",
+        "id": "intro_demo_cap",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_FullDemo_52s.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
         "id": "intro_video",
         "indent": 0,
         "type": "paragraph"
@@ -135,15 +153,15 @@
         "type": "paragraph"
       },
       {
-        "content": "开源协议与原创贡献说明",
+        "content": "开源仓库、协议与原创贡献说明",
         "expanded": true,
         "id": "step_5",
         "indent": 0,
-        "title": "开源协议与原创贡献说明",
+        "title": "开源仓库、协议与原创贡献说明",
         "type": "step"
       },
       {
-        "content": "本项目采用 MIT 开源协议，面向 Wio Terminal（SAMD51）从零完成软硬件一体化交互设计：包含自研离线中文关键词识别与声学韵律分析、五声音阶植物语学舌与实时口型同步、85 色白昼与 1-bit 黑白夜晚双模式像素美术及 Bayer 4×4 溶解动画、11 种三轴体感弹簧物理反馈、4 档番茄钟伴读，以及内部 Flash 掉电持久化存档，均已在实体 Wio Terminal 上编译烧录并完成串口实测。",
+        "content": "开源代码仓库（MIT License，参赛版本标签 <code>v1.0.0</code>）：<a href=\"https://github.com/EmberSuns/-\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: #409eff; text-decoration: none; border-bottom: 1px solid #409eff;\">https://github.com/EmberSuns/-</a>。本项目面向 Wio Terminal（SAMD51）从零完成软硬件一体化交互设计与实现，涵盖离线中文关键词识别（KWS）与声学韵律分析、五声音阶植物语学舌与实时口型同步、85 色白昼与 1-bit 黑白夜晚双模式像素美术及 Bayer 4×4 溶解动画、11 种三轴体感弹簧阻尼物理、4 档番茄钟伴读、4 页图文新手引导与声音校准，以及内部 Flash 掉电持久化存档，均已在实体 Wio Terminal 上编译烧录并实测验证。",
         "id": "para_5",
         "indent": 0,
         "type": "paragraph"
@@ -162,9 +180,9 @@
     ]
   },
   "sync": {
-    "local_revision": 2,
-    "last_pushed_revision": 2,
-    "last_pushed_at": "2026-12-25T09:25:08Z",
-    "last_pushed_hash": "sha256:67c35977191d1feaa294682dabfa6885fd1f09ae971c3a374043da7699a7828e"
+    "local_revision": 3,
+    "last_pushed_revision": 3,
+    "last_pushed_at": "2026-12-30T12:30:05Z",
+    "last_pushed_hash": "sha256:4d20915f423a2608691e78de201b63cbc421731c4e7a3500d6b25ce4c3c663db"
   }
 }
