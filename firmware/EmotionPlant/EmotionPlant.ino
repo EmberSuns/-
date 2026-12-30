@@ -4032,14 +4032,14 @@ void loop() {
     }
     // 聆听中提前结束 / 对话中退出 → 已在上面的 handleTalkKey() 处理
   }
-  // B = 夸奖演示快捷键，C = 责备演示快捷键（仅在待机/睡眠时生效，方便无麦克风环境验收 UI/音效）
+  // B 键（顶部中键）：主界面直达番茄钟伴读（已移除开发测试期的「一键模拟夸奖浇水」快捷方式，
+  // 保障正式用户体验；无麦串口验收仍可使用 CLI 命令 `sim 你真漂亮`）
   if (keyB) {
     if (gMode == APP_IDLE || gMode == APP_SLEEP) {
       if (gMode == APP_SLEEP) wakeUp(now, false);
-      injectSentence("你真漂亮", now);
+      appSetApp(APPID_POMO, now);
     }
   }
-  // （C 键已改为「打开菜单」；责备演示用串口 `sim 你真讨厌`）
 
   // ---------- 2a) 生态缸：长期无互动 → 退成慢节奏摆件 ----------
   ecoUpdate(now);

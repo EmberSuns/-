@@ -41,6 +41,12 @@
       "sha256": "045550b5d393542854e0a6542a432bf56ccaba560439cdcaf24e0a32e40b5c2e",
       "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798189943361_uPm3po_mockup_listening.png",
       "role": "gallery"
+    },
+    {
+      "path": "assets/art/wio_controls_guide.png",
+      "sha256": "199fa34c1057cd4c39093185e84ae27b77c674545f5b077ac1e7b0414f41a0f0",
+      "file_url": "https://sensecraft-statics.seeed.cc/refer/pic/1798634167209_8DUTxH_wio_controls_guide.png",
+      "role": "gallery"
     }
   ],
   "deployment": {
@@ -58,19 +64,19 @@
         "type": "paragraph"
       },
       {
-        "content": "<strong>全功能像素界面导览（52 秒八幕全景：新手校准、五阶成长、离线语音与学舌、昼夜溶解、11 种体感、番茄钟、教它认词、摆件模式与多代家谱）</strong>",
+        "content": "<strong>全功能像素界面导览（52 秒八幕全景：新手校准、五阶成长、离线语音与学舌、昼夜溶解、11 种体感、番茄钟与专注小花、教它认词、摆件蜗牛与多代家谱）</strong>",
         "id": "intro_demo_cap",
         "indent": 0,
         "type": "paragraph"
       },
       {
-        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_FullDemo_52s.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
+        "content": "<video src=\"https://sensecraft-statics.seeed.cc/refer/app/60070116046784/EmotionPlant_FullDemo_Flowers.mp4\" controls style=\"max-width: 100%; height: auto; display: block; border-radius: 4px;\"></video>",
         "id": "intro_video",
         "indent": 0,
         "type": "paragraph"
       },
       {
-        "content": "本应用完全离线运行在单块 Wio Terminal 上，仅依靠板载屏幕、麦克风、蜂鸣器、光敏传感器与三轴加速度计，无需 Wi-Fi、云端账号或任何外部接线。日常夸奖会为植物浇水并推动其从种子成长到开花，所有成长进度、声音校准基线和个人声纹模板都会自动保存在内部 Flash 中，断电不丢失。",
+        "content": "本应用完全离线运行在单块 Wio Terminal 上，仅依靠板载屏幕、麦克风、蜂鸣器、光敏传感器与三轴加速度计，无需 Wi-Fi、云端账号或任何外部接线。日常夸奖与专注番茄钟会为植物浇水并推动其从种子成长到开花，所有成长进度、专注花园小花、声音校准基线和个人声纹模板都会自动保存在内部 Flash 中，断电不丢失。",
         "id": "intro_1",
         "indent": 0,
         "type": "paragraph"
@@ -90,7 +96,7 @@
         "type": "step"
       },
       {
-        "content": "使用支持 Web Serial 的浏览器（如 Chrome 或 Edge），通过 USB-C 数据线连接 Wio Terminal 并打开电源开关。点击下方烧录工具，将应用区固件烧录至地址 <code>0x4000</code>；若串口未被识别，请快速拨动两次电源复位开关进入 Bootloader 模式后重试。",
+        "content": "使用支持 Web Serial 的浏览器（如 Chrome 或 Edge），通过 USB-C 数据线连接 Wio Terminal 并将机身左侧蓝色电源滑钮向上推至开机状态。点击下方烧录工具，将 SAMD51 应用区固件烧录至地址 <code>0x4000</code>；若串口未被识别，请快速连续向下拨动两次左侧滑钮进入 Bootloader 模式后重试。",
         "id": "para_1",
         "indent": 0,
         "type": "paragraph"
@@ -99,9 +105,9 @@
         "config": {
           "device_id": "102991299",
           "device_type": "",
-          "firmware_name": "EmotionPlant-wio.bin",
-          "firmware_size": "375568",
-          "firmware_url": "https://sensecraft-statics.seeed.cc/refer/firmware/60070116046784/1798189946220_iawLS0_EmotionPlant-wio.bin",
+          "firmware_name": "EmotionPlant-wio-v1.1.bin",
+          "firmware_size": "375536",
+          "firmware_url": "https://sensecraft-statics.seeed.cc/refer/firmware/60070116046784/1798634163116_A0ZBIT_EmotionPlant-wio-v1.1.bin",
           "flash_address": "0x4000",
           "flash_mode": "bin",
           "full_flash": false,
@@ -109,6 +115,56 @@
         },
         "id": "ff_1",
         "type": "flash-firmware"
+      },
+      {
+        "content": "认识实体按键位置与功能（图文速查）",
+        "expanded": true,
+        "id": "step_controls",
+        "indent": 0,
+        "title": "认识实体按键位置与功能（图文速查）",
+        "type": "step"
+      },
+      {
+        "content": "<strong>重要提醒：面对 Wio Terminal 屏幕时，机身顶部左上檐的 3 颗物理按键从左到右依次是 C 键 → B 键 → A 键（不是 A → B → C）！</strong>下方图解标出了全部按键、五向摇杆、左侧电源/烧录滑钮及板载传感器的真实位置与功能：",
+        "id": "para_controls_intro",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "<img src=\"https://sensecraft-statics.seeed.cc/refer/pic/1798634167209_8DUTxH_wio_controls_guide.png\" alt=\"Wio Terminal 实体按键与传感位置图解\" draggable=\"false\" style=\"max-width: 100%; width: 100%; height: auto; display: block; margin: 8px 0; border-radius: 4px;\" />",
+        "id": "para_controls_img",
+        "indent": 0,
+        "type": "paragraph"
+      },
+      {
+        "content": "<strong>顶部最左键 · C 键（WIO_KEY_C）</strong>：主界面打开 9 项功能菜单；正在录音或对话时按一下立即取消退出；子界面返回上一页或跳过新手引导。",
+        "id": "ctrl_b1",
+        "indent": 0,
+        "type": "bullet"
+      },
+      {
+        "content": "<strong>顶部中间键 · B 键（WIO_KEY_B）</strong>：主界面一键直达番茄钟伴读；番茄钟内重置计时或跳过休息；「教它认词」中按 B 录制个人声纹；「家谱」中长按 2 秒移栽归档。",
+        "id": "ctrl_b2",
+        "indent": 0,
+        "type": "bullet"
+      },
+      {
+        "content": "<strong>顶部偏右键 · A 键（WIO_KEY_A）</strong>：主界面按一下对植物说话（2.4 秒离线识别并学舌回话）；录音中再按提前结束识别；菜单与番茄钟内用于确认 / 开始或暂停。",
+        "id": "ctrl_b3",
+        "indent": 0,
+        "type": "bullet"
+      },
+      {
+        "content": "<strong>右下角蓝色五向摇杆（5-Way Switch）</strong>：上下左右切换菜单项、选择番茄钟 4 档时长、翻页与选词；<strong>垂直按下中键（OK）等同 A 键</strong>，单手即可直接触发对话与确认。",
+        "id": "ctrl_b4",
+        "indent": 0,
+        "type": "bullet"
+      },
+      {
+        "content": "<strong>机身左侧蓝色滑钮（电源 / 复位）</strong>：向上拨动开机，向下拨动关机或复位；快速连续向下拨动两次即可进入 Bootloader 烧录模式。",
+        "id": "ctrl_b5",
+        "indent": 0,
+        "type": "bullet"
       },
       {
         "content": "完成新手图文引导与声音校准",
@@ -119,35 +175,35 @@
         "type": "step"
       },
       {
-        "content": "烧录完成后设备会自动重启并进入 4 页像素风新手引导。使用五向摇杆或 A 键翻页，在第 4 页按提示正常语调朗读两句短话即可完成个人声音校准并自动存档；后续也可随时在功能菜单的「声音校准」入口重新校准。",
+        "content": "烧录完成后设备会自动重启并进入 4 页像素风新手引导。使用五向摇杆或顶部右键 A 翻页，在第 4 页按提示用平时说话的正常语调朗读两句短话即可完成个人声音校准并自动存档；后续也可随时在功能菜单的「声音校准」入口重新校准。",
         "id": "para_2",
         "indent": 0,
         "type": "paragraph"
       },
       {
-        "content": "语音喂养、学舌回话与体感互动",
+        "content": "语音喂养、学舌回话与 11 种体感互动",
         "expanded": true,
         "id": "step_3",
         "indent": 0,
-        "title": "语音喂养、学舌回话与体感互动",
+        "title": "语音喂养、学舌回话与 11 种体感互动",
         "type": "step"
       },
       {
-        "content": "进入喂养主界面后，按下顶部 A 键或五向摇杆中键，在 2.4 秒内对植物说一句夸奖或日常短语。植物会结合词汇与语调更新水分、心情与 5 阶段成长（种子、发芽、幼苗、花苞、开花），并以五声音阶模仿你的语调起伏、语速和疑问尾音同步张嘴回话。轻敲、双击、三连击、轻摇、画圈或翻转机身会触发 11 种体感动画；环境变暗后会自动以有序抖动动画切换至黑白像素夜间模式。",
+        "content": "进入喂养主界面后，按下顶部右键 A 或垂直按下右下角五向摇杆中键，在 2.4 秒内对植物说一句夸奖或日常短语。植物会结合词汇与语调更新水分、心情与 5 阶段成长（种子、发芽、幼苗、花苞、开花），并以五声音阶模仿你的语调起伏、语速和疑问尾音同步张嘴回话。轻敲、双击、三连击、倾斜、强晃撞边、画圈或翻转机身会触发 11 种体感动画；遮住机身背面光敏窗变暗后，会自动以 Bayer 4×4 有序抖动切换至黑白像素星夜模式。",
         "id": "para_3",
         "indent": 0,
         "type": "paragraph"
       },
       {
-        "content": "使用功能菜单、番茄钟与教它认词",
+        "content": "番茄钟专注小花、教它认词与摆件生态缸",
         "expanded": true,
         "id": "step_4",
         "indent": 0,
-        "title": "使用功能菜单、番茄钟与教它认词",
+        "title": "番茄钟专注小花、教它认词与摆件生态缸",
         "type": "step"
       },
       {
-        "content": "在主界面按下 C 键可打开 9 项功能菜单：支持 4 档番茄钟伴读（专注期间晃动机身会触发分心提醒并暂停 10 秒）、在「教它认词」中录制个人声纹模板、一键开关「学舌」与「声音」、进入「摆件模式」享受低打扰生态缸，或在「家谱」中移栽归档已开花植株并开启新一代养成。",
+        "content": "在主界面按顶部中键 B 可一键直达番茄钟（或按顶部左键 C 打开 9 项功能菜单）：支持 4 档专注循环，专注期间晃动机身会触发分心提醒并暂停 10 秒，<strong>每完成一颗番茄，不仅会奖励植物成长，还会在后景草地上按当前情绪语气新绽放一朵像素小花（最多累计 32 朵形成专属专注花园）</strong>。菜单中还可体验「教它认词」（自教 16 条个人声纹）、「学舌:开/关」、「声音:开/关」、无 HUD 带爬行小蜗牛的「摆件模式」生态缸，以及「家谱」跨代移栽。",
         "id": "para_4",
         "indent": 0,
         "type": "paragraph"
@@ -161,7 +217,7 @@
         "type": "step"
       },
       {
-        "content": "开源代码仓库（MIT License，参赛版本标签 <code>v1.0.0</code>）：<a href=\"https://github.com/EmberSuns/-\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: #409eff; text-decoration: none; border-bottom: 1px solid #409eff;\">https://github.com/EmberSuns/-</a>。本项目面向 Wio Terminal（SAMD51）从零完成软硬件一体化交互设计与实现，涵盖离线中文关键词识别（KWS）与声学韵律分析、五声音阶植物语学舌与实时口型同步、85 色白昼与 1-bit 黑白夜晚双模式像素美术及 Bayer 4×4 溶解动画、11 种三轴体感弹簧阻尼物理、4 档番茄钟伴读、4 页图文新手引导与声音校准，以及内部 Flash 掉电持久化存档，均已在实体 Wio Terminal 上编译烧录并实测验证。",
+        "content": "开源代码仓库（MIT License，参赛版本标签 <code>v1.0.0</code>）：<a href=\"https://github.com/EmberSuns/-\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: #409eff; text-decoration: none; border-bottom: 1px solid #409eff;\">https://github.com/EmberSuns/-</a>。本项目面向 Wio Terminal（SAMD51）从零完成软硬件一体化交互设计与实现，涵盖离线中文关键词识别（KWS）与声学韵律分析、五声音阶植物语学舌与实时口型同步、85 色白昼与 1-bit 黑白夜晚双模式像素美术及 Bayer 4×4 溶解动画、11 种三轴体感弹簧阻尼物理、4 档番茄钟伴读与专注花园小花、4 页图文新手引导与声音校准，以及内部 Flash 掉电持久化存档，均已在实体 Wio Terminal 上编译烧录并实测验证。",
         "id": "para_5",
         "indent": 0,
         "type": "paragraph"
@@ -180,9 +236,9 @@
     ]
   },
   "sync": {
-    "local_revision": 3,
-    "last_pushed_revision": 3,
-    "last_pushed_at": "2026-12-30T12:30:05Z",
-    "last_pushed_hash": "sha256:4d20915f423a2608691e78de201b63cbc421731c4e7a3500d6b25ce4c3c663db"
+    "local_revision": 4,
+    "last_pushed_revision": 4,
+    "last_pushed_at": "2026-12-30T12:36:50Z",
+    "last_pushed_hash": "sha256:651273fcf63de79b8df8f5b0ad185712747b50e249088fc8fcc3b153ce0664da"
   }
 }

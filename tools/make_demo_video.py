@@ -194,6 +194,40 @@ def draw_tomato_logical(scr: AP.Screen, x: int, y: int, filled: bool):
             scr.rect(x + rx, y + ry, 1, 1, idx)
 
 
+# ---------------------------------------------------------------------
+# 专注花园小花（与固件 EmotionPlant.ino drawFlower() 100% 几何一致）与生态缸小蜗牛
+# ---------------------------------------------------------------------
+def draw_garden_flower(scr: AP.Screen, x: int, y: int, kind: int, col_name: str):
+    """一朵番茄钟专注小花 = 4×4 花头 + 3px 茎（逻辑像素）"""
+    col = A.PAL[col_name]
+    stem = A.PAL["STEM"]
+    center = A.PAL["FCENTER"]
+    scr.rect(x + 1, y + 4, 1, 3, stem)
+    if kind == 1:  # 郁金香
+        scr.rect(x, y + 1, 3, 3, col)
+        scr.rect(x + 1, y, 1, 1, col)
+    elif kind == 2:  # 小雏菊
+        scr.rect(x + 1, y, 1, 4, col)
+        scr.rect(x, y + 1, 3, 1, col)
+        scr.rect(x + 1, y + 1, 1, 1, center)
+    elif kind == 3:  # 高个子
+        scr.rect(x + 1, y + 3, 1, 4, stem)
+        scr.rect(x, y, 3, 3, col)
+        scr.rect(x + 1, y + 1, 1, 1, center)
+    else:  # 圆花 4×4 圆角
+        scr.rect(x + 1, y, 2, 4, col)
+        scr.rect(x, y + 1, 4, 2, col)
+        scr.rect(x + 1, y + 1, 2, 2, center)
+
+
+def draw_eco_snail(scr: AP.Screen, x: int, y: int):
+    """生态缸里缓慢爬过草地的小蜗牛（与固件 drawSnail() 一致）"""
+    scr.rect(x + 1, y, 3, 3, A.PAL["POT_LIGHT"])
+    scr.rect(x + 2, y + 1, 1, 1, A.PAL["POT_DARK"])
+    scr.rect(x, y + 3, 6, 1, A.PAL["STEM_DARK"])
+    scr.rect(x + 5, y + 2, 1, 1, A.PAL["STEM_DARK"])
+
+
 def render_firmware_screen(
     t: float,
     stage: int,
@@ -217,6 +251,8 @@ def render_firmware_screen(
     panel_param: dict | None = None,
     eco_mode: bool = False,
     particles: list[tuple[str, float, float]] | None = None,
+    garden_flowers: list[tuple[int, int, int, str]] | None = None,
+    snail_x: int | None = None,
 ) -> np.ndarray:
     """渲染 320×240 uint8 RGB 屏幕帧（涵盖全部固件子界面与状态）"""
     scr = AP.Screen(BG_DAY, BG_NIGHT)
@@ -236,7 +272,14 @@ def render_firmware_screen(
     fy = int(66 + 4 * math.sin(t * 1.8))
     scr.asset(f"FIREFLY{int(t * 4) % 2}", fx, fy)
 
-    # 2) 植物位置（有左侧子面板时植物优雅右移让位）
+    # 2) 专注花园小花（种在后景草地上，每完成一次番茄钟就多绽放一朵！）+ 生态缸蜗牛
+    if garden_flowers:
+        for gx, gy, gkind, gcol in garden_flowers:
+            draw_garden_flower(scr, gx, gy, gkind, gcol)
+    if snail_x is not None:
+        draw_eco_snail(scr, snail_x, 89)
+
+    # 3) 植物位置（有左侧子面板时植物优雅右移让位）
     has_left_panel = panel in ("guide", "calib", "menu", "pomo", "teach", "lineage")
     base_x = (98 if has_left_panel else 56) + plant_dx
     base_y = (46 if eco_mode else 40) + plant_dy
@@ -446,7 +489,8 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=12 * S))
     d = ImageDraw.Draw(shadow)
 
-    for bx, press in [(84, btn_a_down), (144, 0.0), (204, btn_c_down)]:
+    # 顶部三按键精确物理顺序（从左到右：C → B → A，与 Wio Terminal 真实硬件一致）
+    for label, bx, press in [("C", 84, btn_c_down), ("B", 144, 0.0), ("A", 204, btn_a_down)]:
         dy = int(round(press * 5.0))
         x0, x1 = bx * S, (bx + 42) * S
         y0, y1 = (31 + dy) * S, 48 * S
@@ -459,8 +503,11 @@ def build_wio_shell_template(night_k: float, btn_a_down: float, btn_c_down: floa
                 outline=(238, 122, 82, ring_a),
                 width=2 * S,
             )
+            f_k = load_font(FONT_MONO, 13 * S)
+            d.text(((bx + 17) * S, 6 * S), label, font=f_k, fill=(235, 112, 74, int(255 * press)))
 
-    d.rounded_rectangle([662 * S, 33 * S, 692 * S, 46 * S], radius=4 * S, fill=(76, 152, 232, 255))
+    # 左侧边蓝色电源/复位滑动开关（真实硬件在机身左侧边偏上）
+    d.rounded_rectangle([24 * S, 96 * S, 37 * S, 152 * S], radius=4 * S, fill=(76, 152, 232, 255))
 
     shell_top = lerp_rgb((251, 250, 247), (224, 230, 240), night_k)
     shell_edge = lerp_rgb((216, 214, 208), (138, 148, 166), night_k)
@@ -567,23 +614,23 @@ ACTS = [
         ["弹簧阻尼物理", "11 种手势识别", "粒子重力场"],
     ),
     (
-        34.4, 41.2,
+        34.4, 42.4,
         "06 / MENU & POMODORO",
-        "9 项菜单与番茄伴读",
-        "4 档番茄循环 · 手绘番茄 · 分心提醒",
-        "按 C 打开 9 项复古功能菜单，可随时\n切换学舌/静音；番茄钟提供 4 档专注\n循环，专注期晃动机身会撒娇提醒分心。",
-        ["4 档专注预设", "手绘 7×7 番茄", "晃动暂停 10s"],
+        "番茄钟伴读与专注小花",
+        "4 档番茄循环 · 防分心 · 专注花园绽放",
+        "按左 C 打开 9 项菜单或按中 B 直达番茄钟；\n专注时晃动会撒娇提醒，每完成一颗番茄，\n后景草地就会按语气新绽放一朵像素小花！",
+        ["手绘 7×7 番茄", "草地种小花", "晃动防分心"],
     ),
     (
-        41.2, 47.4,
+        42.4, 48.0,
         "07 / TEACH · ECO · LINEAGE",
         "自教声纹，桌搭家谱",
-        "教它认词 · 纯净摆件模式 · 多代传承",
-        "支持自教最多 16 条个人声纹模板，\n一键切入无打扰「摆件模式」生态缸，\n开花后还能移栽归档至多代家谱留念。",
-        ["16 词个人声纹", "纯净生态缸", "跨代家谱移栽"],
+        "教它认词 · 纯净摆件蜗牛 · 多代传承",
+        "支持自教最多 16 条个人声纹模板，\n一键切入无 HUD 摆件生态缸看蜗牛漫步，\n开花后还能移栽归档至多代家谱留念。",
+        ["16 词个人声纹", "生态缸+蜗牛", "跨代家谱移栽"],
     ),
     (
-        47.4, 52.0,
+        48.0, 52.0,
         "08 / OPEN SOURCE",
         "单板离线 · 一键烧录",
         "MIT 开源 · GitHub: EmberSuns/-",
@@ -723,6 +770,8 @@ def render_frame(fi: int) -> Image.Image:
     panel_param: dict = {}
     eco_mode = False
     particles: list[tuple[str, float, float]] = []
+    garden_flowers: list[tuple[int, int, int, str]] = []
+    snail_x: int | None = None
     btn_a_down = 0.0
     btn_c_down = 0.0
     device_rot = 0.0
@@ -922,67 +971,112 @@ def render_frame(fi: int) -> Image.Image:
             particles.append(("FX_HEART", 60, 48 - gt * 18))
             particles.append(("FX_HEART", 96, 46 - gt * 20))
 
-    # === Act 6 (34.4 - 41.2s): 按 C 9 项菜单 → 番茄钟伴读 → 晃动分心提醒 ===
-    elif t < 41.2:
+    # === Act 6 (34.4 - 42.4s): 按左 C 菜单 → 番茄钟伴读 → 晃动分心 → 倒计时归零「专注花园」小花绽放！===
+    elif t < 42.4:
         pt = t - 34.4
         stage, growth_pip, water, mood = 4, 5, 96, 98
-        if pt < 2.2:
+        # 已有 2 朵历史专注小花点缀草地
+        garden_flowers = [
+            (18, 86, 0, "FL_WHITE"),
+            (32, 88, 2, "FL_PURPLE"),
+        ]
+        if pt < 1.8:
             if pt < 0.35:
                 btn_c_down = math.sin((pt / 0.35) * math.pi)
             panel = "menu"
-            sel = 0 if pt < 0.8 else (1 if pt < 1.5 else 1)
+            sel = 0 if pt < 0.7 else 1
             panel_param = {"sel": sel}
             bubble = "按A说说话  按C入菜单"
-        elif pt < 5.0:
+        elif pt < 3.4:
+            # 专注期间晃动触发分心提醒
+            dt_d = pt - 1.8
             panel = "pomo"
-            psec = max(0, 25 * 60 - int(pt - 2.2))
-            panel_param = {"sec": psec, "done": 2}
-            frame_idx = 0 if (int(pt * 1.2) % 3 != 2) else 3
-            bubble = "安静下来啦…"
-        else:
-            # 专注期间晃动触发分心提醒！
-            dt_d = pt - 5.0
-            panel = "pomo"
-            panel_param = {"sec": 25 * 60 - 3, "done": 2}
-            device_rot = 4.5 * math.sin(dt_d * 18.0) * math.exp(-dt_d * 2.2)
-            frame_idx = 10  # surprise
+            panel_param = {"sec": 2, "done": 2}
+            device_rot = 4.2 * math.sin(dt_d * 18.0) * math.exp(-dt_d * 2.4)
+            frame_idx = 10
             plant_dx = -1 if int(dt_d * 12) % 2 == 0 else 1
             bubble = "别晃我 我在专注"
+        elif pt < 5.0:
+            # 倒计时最后 2 秒 00:02 → 00:01
+            panel = "pomo"
+            rem = 2 if pt < 4.2 else 1
+            panel_param = {"sec": rem, "done": 2}
+            frame_idx = 0 if (int(pt * 1.4) % 3 != 2) else 3
+            bubble = "专注完成" if rem == 1 else "安静下来啦…"
+        else:
+            # 00:00 番茄完成！番茄数 2/4→3/4，花瓣星星绽放，草地依次盛开 3 朵彩色番茄钟专注小花！
+            ft = pt - 5.0
+            panel = "pomo" if ft < 1.35 else "none"
+            panel_param = {"sec": 0, "done": 3}
+            garden_flowers.append((136, 86, 0, "FL_YELLOW"))  # 第 3 朵暖黄小花立刻盛开！
+            if ft > 0.45:
+                garden_flowers.append((146, 89, 1, "FL_RED"))   # 郁金香红花！
+            if ft > 0.90:
+                garden_flowers.append((124, 88, 3, "FL_PURPLE"))  # 高茎紫花！
+            if ft > 1.35:
+                # 收起番茄面板，全屏欣赏开满番茄钟小花的草地花园！
+                garden_flowers.append((44, 87, 0, "FL_YELLOW"))
+                garden_flowers.append((112, 86, 2, "FL_WHITE"))
+            plant_dy = -int(round(abs(math.sin(ft * 6.0)) * 4 * math.exp(-ft * 0.7)))
+            frame_idx = [1, 0, 2][int(ft * 6) % 3]
+            bubble = "休息一下 喝口水吧"
+            bubble_reveal = clamp(ft / 0.55)
+            # 花瓣 + 星星庆祝特效
+            cx_fx = 122 if panel == "pomo" else 80
+            particles.append(("FX_PETAL", cx_fx - 18 - ft * 8, 50 - ft * 12))
+            particles.append(("FX_PETAL", cx_fx + 18 + ft * 9, 48 - ft * 10))
+            particles.append(("FX_STAR", cx_fx, 40 - ft * 14))
 
-    # === Act 7 (41.2 - 47.4s): 教它认词 · 纯净摆件模式 · 多代家谱 ===
-    elif t < 47.4:
-        st = t - 41.2
+    # === Act 7 (42.4 - 48.0s): 教它认词 · 纯净摆件模式（小蜗牛+专注花海）· 多代家谱 ===
+    elif t < 48.0:
+        st = t - 42.4
         stage, growth_pip, water, mood = 4, 5, 98, 98
-        if st < 2.1:
+        garden_flowers = [
+            (18, 86, 0, "FL_WHITE"),
+            (32, 88, 2, "FL_PURPLE"),
+            (44, 87, 0, "FL_YELLOW"),
+            (116, 86, 2, "FL_WHITE"),
+            (132, 87, 1, "FL_RED"),
+            (144, 88, 3, "FL_YELLOW"),
+        ]
+        if st < 1.9:
             panel = "teach"
-            saved = st > 1.3
+            saved = st > 1.15
             lv = int(8 + 12 * abs(math.sin(st * 11.0))) if not saved else 2
             panel_param = {"level": lv, "saved": saved}
             bubble = "请说: 喜欢你" if not saved else "已记住!"
             if saved:
-                particles.append(("FX_STAR", 112, 48 - (st - 1.3) * 18))
-        elif st < 4.2:
-            # 摆件模式：零 HUD 纯净桌面像素生态缸
+                particles.append(("FX_STAR", 112, 48 - (st - 1.15) * 18))
+        elif st < 3.9:
+            # 纯净无 HUD 摆件生态缸 + 番茄钟小花海 + 小蜗牛悠闲爬过草地
             eco_mode = True
+            snail_x = int(16 + (st - 1.9) * 14)
             frame_idx = [0, 1, 0, 2][int(st * 1.8) % 4]
             if (st % 2.4) < 0.18:
                 frame_idx = 3
         else:
-            # 多代家谱移栽
             panel = "lineage"
             frame_idx = [0, 1, 0, 2][int(st * 2.0) % 4]
             bubble = "谢谢你! 好开心!"
-            particles.append(("FX_HEART", 114, 48 - (st - 4.2) * 12))
+            particles.append(("FX_HEART", 114, 48 - (st - 3.9) * 12))
 
-    # === Act 8 (47.4 - 52.0s): 开源与一键烧录收尾卡 ===
+    # === Act 8 (48.0 - 52.0s): 开源与一键烧录收尾卡（满园专注小花相伴）===
     else:
         stage, growth_pip, water, mood = 4, 5, 100, 100
+        garden_flowers = [
+            (18, 86, 0, "FL_WHITE"),
+            (32, 88, 2, "FL_PURPLE"),
+            (44, 87, 0, "FL_YELLOW"),
+            (116, 86, 2, "FL_WHITE"),
+            (132, 87, 1, "FL_RED"),
+            (144, 88, 3, "FL_YELLOW"),
+        ]
         frame_idx = [0, 1, 0, 2][int(t * 2.0) % 4]
         if (t % 3.0) < 0.18:
             frame_idx = 3
         bubble = "按A说说话  按C入菜单"
-        bubble_reveal = clamp((t - 47.4) / 0.7)
-        pt = (t - 47.4) % 2.0
+        bubble_reveal = clamp((t - 48.0) / 0.7)
+        pt = (t - 48.0) % 2.0
         particles.append(("FX_STAR", 50 + math.sin(pt * 3) * 4, 46 - pt * 12))
         particles.append(("FX_NOTE", 104, 48 - pt * 11))
 
@@ -1009,6 +1103,8 @@ def render_frame(fi: int) -> Image.Image:
         panel_param=panel_param,
         eco_mode=eco_mode,
         particles=particles,
+        garden_flowers=garden_flowers,
+        snail_x=snail_x,
     )
     scr640 = Image.fromarray(scr320, mode="RGB").resize((640, 480), Image.Resampling.NEAREST)
 
@@ -1134,17 +1230,17 @@ def synth_audio(wav_path: Path):
     add_tone(31.15, 0.28, 587.33, 0.18, pan=0.0, kind="boing")
     add_tone(32.85, 0.32, 440.0, 0.22, pan=0.0, kind="boing")
 
-    # Act 6 按 C 菜单咔哒 + 番茄钟启动钟 + 晃动分心提示
+    # Act 6 按左 C 咔哒 + 晃动分心提示 + 39.4s 番茄完成温暖四音钟声（专注花园小花绽放！）
     add_tone(34.50, 0.04, 1600.0, 0.22, pan=-0.2, kind="click")
-    add_tone(36.60, 0.50, 880.00, 0.18, pan=0.1, kind="kalimba")
-    add_tone(36.78, 0.60, 1174.66, 0.16, pan=-0.1, kind="kalimba")
-    add_tone(39.42, 0.20, 480.0, 0.22, pan=0.0, kind="bonk")
+    add_tone(36.25, 0.20, 480.0, 0.22, pan=0.0, kind="bonk")
+    for i, hz in enumerate([523.25, 659.25, 783.99, 1046.50]):
+        add_tone(39.42 + i * 0.14, 0.65, hz, 0.20, pan=(-0.2 + i * 0.13), kind="kalimba")
 
     # Act 7 教它认词成功叮咚 + 家谱移栽柔光和弦
-    add_tone(42.52, 0.36, 880.00, 0.20, pan=0.1, kind="kalimba")
-    add_tone(42.65, 0.48, 1046.50, 0.20, pan=-0.1, kind="kalimba")
-    add_tone(45.45, 0.60, 523.25, 0.16, pan=-0.15, kind="kalimba")
-    add_tone(45.60, 0.70, 659.25, 0.16, pan=0.15, kind="kalimba")
+    add_tone(43.58, 0.36, 880.00, 0.20, pan=0.1, kind="kalimba")
+    add_tone(43.72, 0.48, 1046.50, 0.20, pan=-0.1, kind="kalimba")
+    add_tone(46.40, 0.60, 523.25, 0.16, pan=-0.15, kind="kalimba")
+    add_tone(46.55, 0.70, 659.25, 0.16, pan=0.15, kind="kalimba")
 
     fade_in_n = int(0.4 * SR)
     fade_out_n = int(1.0 * SR)
@@ -1197,14 +1293,11 @@ def main():
     assert proc.stdin is not None
 
     key_frames = {
-        int(4.4 * FPS): "v2_kf1_calib.png",
-        int(10.5 * FPS): "v2_kf2_sad.png",
-        int(16.45 * FPS): "v2_kf3_mimic.png",
-        int(24.0 * FPS): "v2_kf4_night.png",
-        int(31.8 * FPS): "v2_kf5_flip.png",
-        int(35.8 * FPS): "v2_kf6_menu.png",
-        int(44.2 * FPS): "v2_kf7_eco.png",
-        int(46.2 * FPS): "v2_kf8_lineage.png",
+        int(4.4 * FPS): "v3_kf1_calib.png",
+        int(13.25 * FPS): "v3_kf2_btnA.png",
+        int(40.1 * FPS): "v3_kf3_pomo_flower1.png",
+        int(41.4 * FPS): "v3_kf4_pomo_garden.png",
+        int(45.4 * FPS): "v3_kf5_eco_snail.png",
     }
 
     for fi in range(TOTAL_FRAMES):
